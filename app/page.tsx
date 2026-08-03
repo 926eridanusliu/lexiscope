@@ -80,6 +80,8 @@ const KNOWLEDGE_STORAGE_KEY = "lexiscope-pdf-knowledge-v1";
 const DOCUMENT_REPORT_STORAGE_KEY = "lexiscope-document-report-v1";
 const REMOTE_SENSE_BATCH_SIZE = 6;
 const FAVORITE_ACTIONS_WIDTH = 148;
+const MAX_PDF_SIZE_MB = 100;
+const MAX_PDF_SIZE_BYTES = MAX_PDF_SIZE_MB * 1024 * 1024;
 
 const knowledgeRules: Array<{
   domain: KnowledgeDomain;
@@ -1410,9 +1412,9 @@ export default function Home() {
       setDocumentMessage("请选择 PDF 格式的文档。");
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
+    if (file.size > MAX_PDF_SIZE_BYTES) {
       setDocumentStatus("error");
-      setDocumentMessage("PDF 请控制在 20 MB 以内。");
+      setDocumentMessage(`PDF 请控制在 ${MAX_PDF_SIZE_MB} MB 以内。`);
       return;
     }
 
