@@ -797,6 +797,7 @@ export default function Home() {
   const [favorites, setFavorites] = useState<FavoriteWord[]>([]);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [favoriteSort, setFavoriteSort] = useState<FavoriteSort>("recent");
+  const [reviewNavigationActive, setReviewNavigationActive] = useState(false);
   const [openFavoriteActions, setOpenFavoriteActions] = useState<string | null>(null);
   const [favoriteSwipeOffset, setFavoriteSwipeOffset] = useState<{
     word: string;
@@ -877,6 +878,18 @@ export default function Home() {
       return b.savedAt - a.savedAt;
     });
   }, [favorites, favoriteSort]);
+  const reviewedFavoriteIndex = reviewNavigationActive
+    ? sortedFavorites.findIndex((favorite) => favorite.word === normalized)
+    : -1;
+  const previousReviewedFavorite =
+    reviewedFavoriteIndex > 0
+      ? sortedFavorites[reviewedFavoriteIndex - 1]
+      : undefined;
+  const nextReviewedFavorite =
+    reviewedFavoriteIndex >= 0 &&
+    reviewedFavoriteIndex < sortedFavorites.length - 1
+      ? sortedFavorites[reviewedFavoriteIndex + 1]
+      : undefined;
   const cachedFavorite =
     currentFavorite?.senses?.length ? currentFavorite : undefined;
   const cachedFavoriteTranslation = cachedFavorite?.translation;
@@ -1144,8 +1157,14 @@ export default function Home() {
   }
 
   function clearWordInput() {
+    setReviewNavigationActive(false);
     setInput("");
     wordInputRef.current?.focus();
+  }
+
+  function enterWordManually(word: string) {
+    setReviewNavigationActive(false);
+    setInput(word);
   }
 
   function toggleFavorite() {
@@ -1186,12 +1205,21 @@ export default function Home() {
           : favorite,
       ),
     );
+    setReviewNavigationActive(true);
     setInput(word);
     setFavoritesOpen(false);
     setOpenFavoriteActions(null);
     window.setTimeout(() => {
       document.querySelector(".result-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
+  }
+
+  function navigateReviewedFavorite(direction: "previous" | "next") {
+    const target =
+      direction === "previous"
+        ? previousReviewedFavorite
+        : nextReviewedFavorite;
+    if (target) reviewFavorite(target.word);
   }
 
   function toggleFavoritePinned(word: string) {
@@ -1483,7 +1511,11 @@ export default function Home() {
               ref={wordInputRef}
               id="word-input"
               value={input}
-              onChange={(event) => setInput(event.target.value.replace(/[^a-zA-Z -]/g, ""))}
+              onChange={(event) =>
+                enterWordManually(
+                  event.target.value.replace(/[^a-zA-Z -]/g, ""),
+                )
+              }
               placeholder="例如：algorithm 或 crude hack"
               autoComplete="off"
               spellCheck="false"
@@ -1505,7 +1537,7 @@ export default function Home() {
                   type="button"
                   key={word}
                   className={normalized === word ? "active" : ""}
-                  onClick={() => setInput(word)}
+                  onClick={() => enterWordManually(word)}
                 >
                   {word}
                 </button>
@@ -1516,7 +1548,11 @@ export default function Home() {
       </section>
 
       {normalized ? (
-        <section className="result-section" aria-live="polite" aria-busy={status === "loading"}>
+        <section
+          className={`result-section ${reviewedFavoriteIndex >= 0 ? "has-review-navigation" : ""}`}
+          aria-live="polite"
+          aria-busy={status === "loading"}
+        >
           <div className="result-heading">
             <div>
               <p className="section-label">TRANSLATION</p>
@@ -1699,6 +1735,45 @@ export default function Home() {
         <p>LexiScope · 让专业英语有语境</p>
         <p>翻译结果仅供学习参考</p>
       </footer>
+
+      {reviewedFavoriteIndex >= 0 && (
+        <nav className="review-navigation" aria-label="收藏词复习导航">
+          <button
+            type="button"
+            onClick={() => navigateReviewedFavorite("previous")}
+            disabled={!previousReviewedFavorite}
+            aria-label={
+              previousReviewedFavorite
+                ? `复习上一个单词：${previousReviewedFavorite.word}`
+                : "已经是收藏夹中的第一个单词"
+            }
+            title={
+              previousReviewedFavorite
+                ? `上一个：${previousReviewedFavorite.word}`
+                : "已经是第一个单词"
+            }
+          >
+            <span aria-hidden="true">↑</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateReviewedFavorite("next")}
+            disabled={!nextReviewedFavorite}
+            aria-label={
+              nextReviewedFavorite
+                ? `复习下一个单词：${nextReviewedFavorite.word}`
+                : "已经是收藏夹中的最后一个单词"
+            }
+            title={
+              nextReviewedFavorite
+                ? `下一个：${nextReviewedFavorite.word}`
+                : "已经是最后一个单词"
+            }
+          >
+            <span aria-hidden="true">↓</span>
+          </button>
+        </nav>
+      )}
 
       {favoritesOpen && (
         <div className="favorites-layer" role="presentation">
