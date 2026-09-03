@@ -62,6 +62,7 @@ export async function GET(request: Request) {
         lookupKey: dictionaryAliases.lookupKey,
         entryId: dictionaryEntries.id,
         headword: dictionaryEntries.headword,
+        sourceId: dictionaryEntries.sourceId,
       })
       .from(dictionaryAliases)
       .innerJoin(dictionaryEntries, eq(dictionaryAliases.entryId, dictionaryEntries.id))
@@ -93,7 +94,7 @@ export async function GET(request: Request) {
     }
 
     const sourceIds = [
-      "omw-en-2.0",
+      selected.sourceId,
       ...senses.map((sense) => sense.translationSourceId),
     ].filter((sourceId, index, all) => all.indexOf(sourceId) === index);
     const sources = await db

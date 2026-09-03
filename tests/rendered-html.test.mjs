@@ -27,7 +27,7 @@ test("server renders the LexiScope application shell", async () => {
 });
 
 test("keeps review, knowledge and test behavior in the source contract", async () => {
-  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, commonTermsMigration, builder, curated, curatedV2] = await Promise.all([
+  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, commonTermsMigration, freedictMigration, builder, freedictBuilder, curated, curatedV2, notices] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -38,9 +38,12 @@ test("keeps review, knowledge and test behavior in the source contract", async (
     readFile(new URL("../drizzle/0001_hard_pete_wisdom.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0002_ili_curated_coverage.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0003_curated_common_abstract_terms.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0004_freedict_missing_headwords.sql", import.meta.url), "utf8"),
     readFile(new URL("../scripts/build_lexicon_migration.py", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_freedict_migration.py", import.meta.url), "utf8"),
     readFile(new URL("../db/curated_dictionary_entries.json", import.meta.url), "utf8"),
     readFile(new URL("../db/curated_dictionary_entries_v2.json", import.meta.url), "utf8"),
+    readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /MAX_REVIEW_SENSES = 3/);
@@ -77,6 +80,12 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(commonTermsMigration, /lexiscope:caveat:1/);
   assert.match(commonTermsMigration, /lexiscope:axiom:1/);
   assert.match(commonTermsMigration, /lexiscope:rationale:1/);
+  assert.match(freedictMigration, /freedict-eng-zho-2025\.11\.23/);
+  assert.match(freedictBuilder, /only headwords absent from earlier migrations/);
+  assert.match(notices, /FreeDict English-Chinese 2025\.11\.23/);
+  assert.match(page, /CURRENT_LEXICON_REVISION = 4/);
+  assert.match(page, /refreshFavoriteFromLexicon/);
+  assert.match(page, /MAX_FAVORITE_SUMMARY_MEANINGS = 2/);
   assert.match(css, /\.study-card-front\s*\{\s*transform: rotateY\(0deg\)/s);
   assert.match(css, /\.study-card-face[\s\S]*?width: 100%;[\s\S]*?height: 100%;/);
   assert.equal(JSON.parse(curated).entries[0].headword, "intact");

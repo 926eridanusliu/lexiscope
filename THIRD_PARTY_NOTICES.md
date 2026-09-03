@@ -69,3 +69,21 @@ shall at all times remain with the copyright holders and LICENSEE agrees to
 preserve same.
 
 Source and citation: <https://bond-lab.github.io/cow/>
+
+## FreeDict English-Chinese 2025.11.23
+
+The fallback layer is derived from the FreeDict English-Chinese dictionary,
+created by FreeDict/WikDict from Wiktionary data via DBnary. The source data is
+licensed under the Creative Commons Attribution-ShareAlike 3.0 Unported
+license.
+
+LexiScope modifies the source by retaining only headwords missing from earlier
+dictionary layers, removing entries without usable Chinese text or English
+definitions, rejecting long-headword-to-single-character mappings that are
+likely alignment errors, normalizing whitespace, limiting each entry to three
+senses and each sense to two Chinese translations, and shortening very long
+English definitions for interface use.
+
+Source: <https://freedict.org/downloads/>
+
+License: <https://creativecommons.org/licenses/by-sa/3.0/legalcode>
