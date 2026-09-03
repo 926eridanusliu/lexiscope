@@ -27,11 +27,15 @@ test("server renders the LexiScope application shell", async () => {
 });
 
 test("keeps review, knowledge and test behavior in the source contract", async () => {
-  const [page, css, packageJson, lockfile] = await Promise.all([
+  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
     readFile(new URL("../package-lock.json", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/dictionary/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+    readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0001_hard_pete_wisdom.sql", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /MAX_REVIEW_SENSES = 3/);
@@ -49,9 +53,19 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(css, /\.review-card-grid/);
   assert.match(css, /\.knowledge-editor/);
   assert.match(css, /\.test-choice-grid/);
+  assert.match(page, /\/api\/dictionary\?q=/);
+  assert.match(page, /LexiScope 后端词库/);
+  assert.match(dictionaryRoute, /dictionaryAliases/);
+  assert.match(dictionaryRoute, /dictionarySenses/);
+  assert.match(schema, /dictionarySources/);
+  assert.match(schema, /translationSourceId/);
+  assert.equal(JSON.parse(hosting).d1, "DB");
+  assert.match(migration, /Chinese Open Wordnet/);
+  assert.match(migration, /\(55818,/);
 
-  for (const source of [page, css, packageJson, lockfile]) {
+  for (const source of [page, css, packageJson, lockfile, dictionaryRoute]) {
     assert.doesNotMatch(source, /pdfjs-dist|importPdf|PDF 文档知识助手/);
   }
   assert.doesNotMatch(page, /oxfordlearnersdictionaries|Oxford Learner/);
+  assert.doesNotMatch(page, /dictionaryapi\.dev|mymemory\.translated\.net/);
 });

@@ -22,6 +22,7 @@ type RawDictionarySense = {
   partOfSpeech: string;
   label?: string;
   definition: string;
+  translation?: string;
 };
 
 type ProfessionalContext = {
@@ -630,8 +631,8 @@ function genericEntry(word: string, translation: string, senses: DictionarySense
             partOfSpeech: isPhrase ? "phrase · 短语" : "English word · 英语词汇",
             translation: display,
             explanation: isPhrase
-              ? "系统会把整个短语作为一个表达处理，而不是逐词拼接；内置词库未收录时，再尝试开放词典与翻译回退。"
-              : "系统会先检查内置词条与本机缓存，再尝试开放词典；暂时无法取得可靠中文时不会展示英文冒充中文。",
+              ? "系统会把整个短语作为一个表达处理，而不是逐词拼接；内置词库未收录时，再查询 LexiScope 后端词库。"
+              : "系统会先检查内置词条与本机缓存，再查询 LexiScope 后端词库；暂时没有可靠中文的内容不会冒充中文释义。",
           },
         ];
   return {
@@ -832,122 +833,37 @@ async function fetchWithTimeout(url: string, timeoutMs = 7000) {
   }
 }
 
-async function translateText(text: string) {
+async function lookUpBackendSenseCandidates(word: string) {
   const response = await fetchWithTimeout(
-    `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|zh-CN`,
+    `/api/dictionary?q=${encodeURIComponent(word)}`,
   );
-  if (!response.ok) throw new Error("Translation request failed");
+  if (!response.ok) throw new Error("Dictionary database lookup failed");
   const data = (await response.json()) as {
-    responseData?: { translatedText?: string };
+    found?: boolean;
+    translation?: string;
+    senses?: RawDictionarySense[];
   };
-  return data.responseData?.translatedText?.trim() || "";
-}
-
-function lookupForms(word: string) {
-  const forms = [word];
-  if (word.endsWith("ing") && word.length > 5) {
-    const stem = word.slice(0, -3);
-    forms.push(stem, stem + "e");
-    if (stem.length > 2 && stem.at(-1) === stem.at(-2)) {
-      forms.push(stem.slice(0, -1));
-    }
+  if (!data.found || !data.senses?.length) {
+    throw new Error("Dictionary entry not found");
   }
-  if (word.endsWith("ied") && word.length > 4) forms.push(`${word.slice(0, -3)}y`);
-  if (word.endsWith("ed") && word.length > 4) forms.push(word.slice(0, -2), word.slice(0, -1));
-  if (word.endsWith("ies") && word.length > 4) forms.push(`${word.slice(0, -3)}y`);
-  if (word.endsWith("es") && word.length > 4) forms.push(word.slice(0, -2));
-  if (word.endsWith("s") && word.length > 3) forms.push(word.slice(0, -1));
-  return forms.filter((form, index) => form && forms.indexOf(form) === index);
-}
-
-async function lookUpOpenSenseCandidates(word: string) {
-  if (word.includes(" ")) return [];
-  let entries: Array<{
-    meanings?: Array<{
-      partOfSpeech?: string;
-      definitions?: Array<{ definition?: string }>;
-    }>;
-  }> = [];
-
-  for (const form of lookupForms(word)) {
-    const response = await fetchWithTimeout(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(form)}`,
-    );
-    if (!response.ok) continue;
-    entries = (await response.json()) as typeof entries;
-    if (entries.length) break;
-  }
-
-  if (!entries.length) return [];
-  const allSenses: RawDictionarySense[] = entries
-    .flatMap((dictionaryEntry) => dictionaryEntry.meanings ?? [])
-    .flatMap((meaning) =>
-      (meaning.definitions ?? []).map((definition) => ({
-        partOfSpeech: meaning.partOfSpeech || "word",
-        definition: definition.definition?.trim() || "",
-        label: detectProfessionalLabel(definition.definition?.trim() || ""),
-      })),
-    )
-    .filter((sense) => sense.definition)
-    .filter(
-      (sense, index, all) =>
-        all.findIndex(
-          (candidate) =>
-            candidate.partOfSpeech === sense.partOfSpeech && candidate.definition === sense.definition,
-        ) === index,
-    );
-
-  const sensesByPartOfSpeech = new Map<string, RawDictionarySense[]>();
-  for (const sense of allSenses) {
-    const key = sense.partOfSpeech.toLowerCase();
-    const group = sensesByPartOfSpeech.get(key);
-    if (group) {
-      group.push(sense);
-    } else {
-      sensesByPartOfSpeech.set(key, [sense]);
-    }
-  }
-  for (const senses of sensesByPartOfSpeech.values()) {
-    senses.sort((left, right) => Number(Boolean(right.label)) - Number(Boolean(left.label)));
-  }
-
-  // Put one sense from every part of speech in the first pass, then interleave
-  // the remaining definitions. Professional senses stay ahead within each pass.
-  const orderedSenses: RawDictionarySense[] = [];
-  const groups = Array.from(sensesByPartOfSpeech.values());
-  const longestGroup = Math.max(0, ...groups.map((group) => group.length));
-  for (let senseIndex = 0; senseIndex < longestGroup; senseIndex += 1) {
-    const pass = groups
-      .map((group) => group[senseIndex])
-      .filter((sense): sense is RawDictionarySense => Boolean(sense))
-      .sort((left, right) => Number(Boolean(right.label)) - Number(Boolean(left.label)));
-    orderedSenses.push(...pass);
-  }
-
-  return orderedSenses;
+  return {
+    translation: cleanChineseTranslation(data.translation ?? ""),
+    senses: data.senses,
+  };
 }
 
 async function translateSenseCandidates(rawSenses: RawDictionarySense[]) {
-  return Promise.all(
-    rawSenses.map(async (sense) => {
-      let translatedDefinition = "";
-      try {
-        translatedDefinition = cleanChineseTranslation(
-          await translateText(sense.definition),
-        );
-      } catch {
-        // Do not show an English definition in the Chinese-translation field.
-      }
-      return {
-        partOfSpeech:
-          partOfSpeechLabels[sense.partOfSpeech.toLowerCase()] ??
-          `${sense.partOfSpeech} · 词性`,
-        label: sense.label,
-        translation: translatedDefinition || "中文释义暂缺",
-        explanation: sense.definition,
-      } satisfies DictionarySense;
-    }),
-  );
+  return rawSenses.map((sense) => {
+    const translatedDefinition = cleanChineseTranslation(sense.translation ?? "");
+    return {
+      partOfSpeech:
+        partOfSpeechLabels[sense.partOfSpeech.toLowerCase()] ??
+        `${sense.partOfSpeech} · 词性`,
+      label: sense.label ?? detectProfessionalLabel(sense.definition),
+      translation: translatedDefinition || "中文释义暂缺",
+      explanation: sense.definition,
+    } satisfies DictionarySense;
+  });
 }
 
 function getSenseBatch(candidates: RawDictionarySense[], batchIndex: number) {
@@ -1346,17 +1262,15 @@ export default function Home() {
     setStatus("loading");
     const timer = window.setTimeout(async () => {
       try {
-        const [rawTranslation, nextCandidates] = await Promise.all([
-          translateText(normalized).catch(() => ""),
-          lookUpOpenSenseCandidates(normalized),
-        ]);
+        const lookup = await lookUpBackendSenseCandidates(normalized);
+        const nextCandidates = lookup.senses;
         if (currentRequest !== requestId.current) return;
         const nextSenses = await translateSenseCandidates(
           getSenseBatch(nextCandidates, 0),
         );
         if (currentRequest !== requestId.current) return;
         const nextTranslation = summarizeChineseMeanings(
-          cleanChineseTranslation(rawTranslation),
+          lookup.translation,
           nextSenses,
         );
         if (nextTranslation === "中文释义暂缺") {
@@ -1833,7 +1747,7 @@ export default function Home() {
           </div>
           <div className="search-footer">
             <p id="search-help">
-              {status === "loading" ? "正在生成中文释义…" : status === "error" ? "翻译服务暂时不可用，请稍后重试" : "输入后自动生成，无需按回车"}
+              {status === "loading" ? "正在查询 LexiScope 词库…" : status === "error" ? "词库暂未收录，或数据库暂时不可用" : "输入后自动查询，无需按回车"}
             </p>
             <div className="suggestions" aria-label="推荐词汇与短语">
               {suggestions.map((word) => (
@@ -1956,7 +1870,7 @@ export default function Home() {
                 <h3 id="sense-title">多义项释义</h3>
               </div>
               <span className="dictionary-source-badge">
-                {localEntry ? "内置稳定词条" : "开放词典 + 本机缓存"}
+                {localEntry ? "内置稳定词条" : "LexiScope 后端词库"}
               </span>
             </div>
             <p className="sense-source-note">
@@ -1964,7 +1878,7 @@ export default function Home() {
                 ? isPhrase
                   ? "该短语保存在网站的内置词库中，不依赖牛津链接或临时网络请求。"
                   : "该词条保存在网站的内置词库中，可离线稳定显示中文释义。"
-                : "系统先检查本机缓存，再查询开放词典并翻译定义；不合格的英文、空值和纯标点结果会被过滤。"}
+                : "释义来自 LexiScope 自己的后端数据库；词库由开放许可的英汉 WordNet 数据构建，不再实时访问牛津或临时翻译服务。"}
             </p>
             {(canRefreshSenses || isFavorite) && (
               <div className="sense-tools">
@@ -2119,7 +2033,17 @@ export default function Home() {
 
       <footer>
         <p>LexiScope · 让专业英语有语境</p>
-        <p>内置词条优先 · 开放词典回退 · 翻译结果仅供学习参考</p>
+        <p>内置词条优先 · LexiScope 后端词库 · 开放许可数据仅供学习参考</p>
+        <p className="source-attribution">
+          英文义项基于 Princeton WordNet 3.0；中文词义来自{" "}
+          <a href="https://bond-lab.github.io/cow/" target="_blank" rel="noreferrer">
+            Chinese Open Wordnet 2.0
+          </a>
+          （Francis Bond、Shan Wang）。{" "}
+          <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">
+            完整许可
+          </a>
+        </p>
       </footer>
 
       {reviewedFavoriteIndex >= 0 && (

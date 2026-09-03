@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1788421848791,
+      "tag": "0000_next_paladin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1788421911872,
+      "tag": "0001_hard_pete_wisdom",
+      "breakpoints": true
+    }
+  ]
 }

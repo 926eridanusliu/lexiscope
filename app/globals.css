@@ -813,6 +813,7 @@ main {
 
 footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
@@ -823,6 +824,16 @@ footer {
 
 footer p {
   margin: 0;
+}
+
+footer .source-attribution {
+  flex-basis: 100%;
+  margin-top: 8px;
+  text-align: right;
+}
+
+footer .source-attribution a {
+  color: inherit;
 }
 
 .favorites-layer {
