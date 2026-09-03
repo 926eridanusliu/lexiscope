@@ -1,0 +1,68 @@
+{
+  "source": {
+    "id": "lexiscope-curated-1",
+    "name": "LexiScope Curated Glossary",
+    "version": "1",
+    "license": "LexiScope project content",
+    "url": "https://lexiscope-word-lab.ariana0926-liu.chatgpt.site",
+    "attribution": "Reviewed for LexiScope"
+  },
+  "entries": [
+    {
+      "headword": "intact",
+      "senses": [
+        {
+          "id": "lexiscope:intact:1",
+          "partOfSpeech": "adjective",
+          "translation": "完好无损的；完整无缺的",
+          "definition": "not damaged, broken, or missing any parts"
+        },
+        {
+          "id": "lexiscope:intact:2",
+          "partOfSpeech": "adjective",
+          "translation": "未受影响的；保持原状的",
+          "definition": "not changed, weakened, or adversely affected"
+        }
+      ]
+    },
+    {
+      "headword": "undamaged",
+      "senses": [
+        {
+          "id": "lexiscope:undamaged:1",
+          "partOfSpeech": "adjective",
+          "translation": "未受损的；完好无损的",
+          "definition": "not harmed, spoiled, or broken"
+        }
+      ]
+    },
+    {
+      "headword": "pristine",
+      "senses": [
+        {
+          "id": "lexiscope:pristine:1",
+          "partOfSpeech": "adjective",
+          "translation": "原始状态的；未受损的",
+          "definition": "remaining in its original condition and unspoiled"
+        }
+      ]
+    },
+    {
+      "headword": "unbroken",
+      "senses": [
+        {
+          "id": "lexiscope:unbroken:1",
+          "partOfSpeech": "adjective",
+          "translation": "未破损的；完整的",
+          "definition": "not broken or damaged; remaining whole"
+        },
+        {
+          "id": "lexiscope:unbroken:2",
+          "partOfSpeech": "adjective",
+          "translation": "连续不断的；未中断的",
+          "definition": "continuous and not interrupted"
+        }
+      ]
+    }
+  ]
+}

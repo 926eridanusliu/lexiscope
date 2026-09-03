@@ -4,9 +4,11 @@
 Usage:
   python scripts/build_lexicon_migration.py EN_XML ZH_XML OUTPUT_SQL
 
-The English and Chinese packages must be the matching OMW 2.0 releases so
-their Princeton WordNet 3.0 synset identifiers align. The generated file is a
-deployment migration; the source XML files are intentionally not vendored.
+The English and Chinese packages must be the matching OMW 2.0 releases. Their
+synsets are joined through ILI identifiers because English adjective satellites
+use an ``-s`` suffix while Chinese Open Wordnet represents the same concepts
+with ``-a``. The generated file is a deployment migration; the source XML files
+are intentionally not vendored.
 """
 
 from __future__ import annotations
@@ -42,6 +44,18 @@ def normalized_word(value: str) -> str:
     return " ".join(value.replace("_", " ").lower().split())
 
 
+def parse_synset_ilis(path: Path, prefix: str) -> dict[str, str]:
+    synset_ilis: dict[str, str] = {}
+    for _, element in ET.iterparse(path, events=("end",)):
+        if local_name(element.tag) == "Synset":
+            synset_id = (element.get("id") or "").removeprefix(prefix)
+            ili = element.get("ili") or ""
+            if synset_id and ili:
+                synset_ilis[synset_id] = ili
+        element.clear()
+    return synset_ilis
+
+
 def parse_chinese_lemmas(path: Path) -> dict[str, list[str]]:
     translations: dict[str, list[str]] = defaultdict(list)
     for _, element in ET.iterparse(path, events=("end",)):
@@ -68,10 +82,24 @@ def parse_chinese_lemmas(path: Path) -> dict[str, list[str]]:
     return translations
 
 
+def translations_by_ili(path: Path) -> dict[str, list[str]]:
+    synset_ilis = parse_synset_ilis(path, "omw-cmn-")
+    translations: dict[str, list[str]] = defaultdict(list)
+    for synset_id, lemmas in parse_chinese_lemmas(path).items():
+        ili = synset_ilis.get(synset_id)
+        if not ili:
+            continue
+        values = translations[ili]
+        for lemma in lemmas:
+            if lemma not in values and len(values) < MAX_TRANSLATIONS_PER_SENSE:
+                values.append(lemma)
+    return translations
+
+
 def parse_english_entries(
-    path: Path, translated_synsets: set[str]
-) -> tuple[dict[str, list[tuple[str, str]]], dict[str, str]]:
-    entries: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    path: Path, translated_ilis: set[str], synset_ilis: dict[str, str]
+) -> tuple[dict[str, list[tuple[str, str, str]]], dict[str, str]]:
+    entries: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
     display_forms: dict[str, str] = {}
     for _, element in ET.iterparse(path, events=("end",)):
         if local_name(element.tag) != "LexicalEntry":
@@ -89,8 +117,9 @@ def parse_english_entries(
                     if local_name(child.tag) != "Sense":
                         continue
                     synset_id = (child.get("synset") or "").removeprefix("omw-en-")
-                    if synset_id in translated_synsets:
-                        value = (synset_id, part_of_speech)
+                    ili = synset_ilis.get(synset_id)
+                    if ili in translated_ilis:
+                        value = (synset_id, ili, part_of_speech)
                         if value not in entries[word]:
                             entries[word].append(value)
         element.clear()
@@ -126,7 +155,7 @@ def write_statement(output, sql: str) -> None:
 def write_seed(
     output_path: Path,
     translations: dict[str, list[str]],
-    entries: dict[str, list[tuple[str, str]]],
+    entries: dict[str, list[tuple[str, str, str]]],
     display_forms: dict[str, str],
     definitions: dict[str, str],
 ) -> tuple[int, int]:
@@ -137,9 +166,9 @@ def write_seed(
 
     for word in sorted(entries):
         senses = [
-            (synset_id, pos)
-            for synset_id, pos in entries[word]
-            if synset_id in definitions and translations.get(synset_id)
+            (synset_id, ili, pos)
+            for synset_id, ili, pos in entries[word]
+            if synset_id in definitions and translations.get(ili)
         ][:MAX_SENSES_PER_ENTRY]
         if not senses:
             continue
@@ -147,9 +176,9 @@ def write_seed(
         entry_rows.append(
             f"({entry_count},{sql_text(display_forms[word])},{sql_text(word)},'omw-en-2.0')"
         )
-        for order, (synset_id, pos) in enumerate(senses):
+        for order, (synset_id, ili, pos) in enumerate(senses):
             sense_count += 1
-            chinese = "；".join(translations[synset_id])
+            chinese = "；".join(translations[ili])
             sense_rows.append(
                 "(" + ",".join(
                     [
@@ -219,11 +248,14 @@ def main() -> None:
     if len(sys.argv) != 4:
         raise SystemExit("expected EN_XML ZH_XML OUTPUT_SQL")
     english_path, chinese_path, output_path = map(Path, sys.argv[1:])
-    translations = parse_chinese_lemmas(chinese_path)
+    translations = translations_by_ili(chinese_path)
+    english_synset_ilis = parse_synset_ilis(english_path, "omw-en-")
     entries, display_forms = parse_english_entries(
-        english_path, set(translations)
+        english_path, set(translations), english_synset_ilis
     )
-    required = {synset_id for senses in entries.values() for synset_id, _ in senses}
+    required = {
+        synset_id for senses in entries.values() for synset_id, _, _ in senses
+    }
     definitions = parse_english_definitions(english_path, required)
     entry_count, sense_count = write_seed(
         output_path, translations, entries, display_forms, definitions

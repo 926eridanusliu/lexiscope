@@ -833,18 +833,41 @@ async function fetchWithTimeout(url: string, timeoutMs = 7000) {
   }
 }
 
+type DictionaryLookupFailureKind =
+  | "not-found"
+  | "missing-translation"
+  | "service-unavailable";
+
+class DictionaryLookupFailure extends Error {
+  constructor(readonly kind: DictionaryLookupFailureKind) {
+    super(kind);
+    this.name = "DictionaryLookupFailure";
+  }
+}
+
+function dictionaryFailureMessage(error: unknown) {
+  if (error instanceof DictionaryLookupFailure) {
+    if (error.kind === "not-found") return "当前词库尚未收录该词";
+    if (error.kind === "missing-translation") {
+      return "已找到英文义项，但中文释义仍在补充中";
+    }
+  }
+  return "词典服务暂时无法访问，请稍后重试";
+}
+
 async function lookUpBackendSenseCandidates(word: string) {
   const response = await fetchWithTimeout(
     `/api/dictionary?q=${encodeURIComponent(word)}`,
   );
-  if (!response.ok) throw new Error("Dictionary database lookup failed");
+  if (response.status === 404) throw new DictionaryLookupFailure("not-found");
+  if (!response.ok) throw new DictionaryLookupFailure("service-unavailable");
   const data = (await response.json()) as {
     found?: boolean;
     translation?: string;
     senses?: RawDictionarySense[];
   };
   if (!data.found || !data.senses?.length) {
-    throw new Error("Dictionary entry not found");
+    throw new DictionaryLookupFailure("not-found");
   }
   return {
     translation: cleanChineseTranslation(data.translation ?? ""),
@@ -1274,7 +1297,7 @@ export default function Home() {
           nextSenses,
         );
         if (nextTranslation === "中文释义暂缺") {
-          throw new Error("No reliable Chinese translation returned");
+          throw new DictionaryLookupFailure("missing-translation");
         }
         setTranslation(nextTranslation);
         setRemoteSenses(nextSenses);
@@ -1293,9 +1316,9 @@ export default function Home() {
           nextCandidates,
           0,
         );
-      } catch {
+      } catch (error) {
         if (currentRequest !== requestId.current) return;
-        setTranslation("暂未找到可靠翻译");
+        setTranslation(dictionaryFailureMessage(error));
         setRemoteSenses([]);
         setRemoteSenseCandidates([]);
         setSenseBatchIndex(0);
@@ -1878,7 +1901,7 @@ export default function Home() {
                 ? isPhrase
                   ? "该短语保存在网站的内置词库中，不依赖牛津链接或临时网络请求。"
                   : "该词条保存在网站的内置词库中，可离线稳定显示中文释义。"
-                : "释义来自 LexiScope 自己的后端数据库；词库由开放许可的英汉 WordNet 数据构建，不再实时访问牛津或临时翻译服务。"}
+                : "释义来自 LexiScope 自己的后端数据库；词库由开放许可的英汉 WordNet 数据和经过审核的补充词条构建，不再实时访问牛津或临时翻译服务。"}
             </p>
             {(canRefreshSenses || isFavorite) && (
               <div className="sense-tools">
@@ -2033,7 +2056,7 @@ export default function Home() {
 
       <footer>
         <p>LexiScope · 让专业英语有语境</p>
-        <p>内置词条优先 · LexiScope 后端词库 · 开放许可数据仅供学习参考</p>
+        <p>内置词条优先 · LexiScope 后端词库 · 开放许可数据与审核补充词条</p>
         <p className="source-attribution">
           英文义项基于 Princeton WordNet 3.0；中文词义来自{" "}
           <a href="https://bond-lab.github.io/cow/" target="_blank" rel="noreferrer">

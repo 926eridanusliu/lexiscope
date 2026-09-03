@@ -27,7 +27,7 @@ test("server renders the LexiScope application shell", async () => {
 });
 
 test("keeps review, knowledge and test behavior in the source contract", async () => {
-  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration] = await Promise.all([
+  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, builder, curated] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -36,6 +36,9 @@ test("keeps review, knowledge and test behavior in the source contract", async (
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0001_hard_pete_wisdom.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0002_ili_curated_coverage.sql", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_lexicon_migration.py", import.meta.url), "utf8"),
+    readFile(new URL("../db/curated_dictionary_entries.json", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /MAX_REVIEW_SENSES = 3/);
@@ -55,6 +58,9 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(css, /\.test-choice-grid/);
   assert.match(page, /\/api\/dictionary\?q=/);
   assert.match(page, /LexiScope 后端词库/);
+  assert.match(page, /当前词库尚未收录该词/);
+  assert.match(page, /词典服务暂时无法访问，请稍后重试/);
+  assert.match(page, /已找到英文义项，但中文释义仍在补充中/);
   assert.match(dictionaryRoute, /dictionaryAliases/);
   assert.match(dictionaryRoute, /dictionarySenses/);
   assert.match(schema, /dictionarySources/);
@@ -62,6 +68,11 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.equal(JSON.parse(hosting).d1, "DB");
   assert.match(migration, /Chinese Open Wordnet/);
   assert.match(migration, /\(55818,/);
+  assert.match(builder, /parse_synset_ilis/);
+  assert.match(builder, /translated_ilis/);
+  assert.match(coverageMigration, /lexiscope:intact:1/);
+  assert.match(coverageMigration, /02137394-s/);
+  assert.equal(JSON.parse(curated).entries[0].headword, "intact");
 
   for (const source of [page, css, packageJson, lockfile, dictionaryRoute]) {
     assert.doesNotMatch(source, /pdfjs-dist|importPdf|PDF 文档知识助手/);

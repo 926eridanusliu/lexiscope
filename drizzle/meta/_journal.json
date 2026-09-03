@@ -15,6 +15,13 @@
       "when": 1788421911872,
       "tag": "0001_hard_pete_wisdom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1788430000000,
+      "tag": "0002_ili_curated_coverage",
+      "breakpoints": true
     }
   ]
 }

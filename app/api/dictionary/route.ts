@@ -74,27 +74,32 @@ export async function GET(request: Request) {
       return Response.json({ found: false, word }, { status: 404 });
     }
 
-    const [senses, sources] = await Promise.all([
-      db
-        .select({
-          sourceSenseId: dictionarySenses.sourceSenseId,
-          partOfSpeech: dictionarySenses.partOfSpeech,
-          translation: dictionarySenses.chineseTranslation,
-          definition: dictionarySenses.englishDefinition,
-          label: dictionarySenses.domainLabel,
-        })
-        .from(dictionarySenses)
-        .where(eq(dictionarySenses.entryId, selected.entryId))
-        .orderBy(asc(dictionarySenses.sortOrder), asc(dictionarySenses.id))
-        .limit(8),
-      db.select().from(dictionarySources).where(
-        inArray(dictionarySources.id, ["omw-en-2.0", "cow-2.0"]),
-      ),
-    ]);
+    const senses = await db
+      .select({
+        sourceSenseId: dictionarySenses.sourceSenseId,
+        translationSourceId: dictionarySenses.translationSourceId,
+        partOfSpeech: dictionarySenses.partOfSpeech,
+        translation: dictionarySenses.chineseTranslation,
+        definition: dictionarySenses.englishDefinition,
+        label: dictionarySenses.domainLabel,
+      })
+      .from(dictionarySenses)
+      .where(eq(dictionarySenses.entryId, selected.entryId))
+      .orderBy(asc(dictionarySenses.sortOrder), asc(dictionarySenses.id))
+      .limit(8);
 
     if (!senses.length) {
       return Response.json({ found: false, word }, { status: 404 });
     }
+
+    const sourceIds = [
+      "omw-en-2.0",
+      ...senses.map((sense) => sense.translationSourceId),
+    ].filter((sourceId, index, all) => all.indexOf(sourceId) === index);
+    const sources = await db
+      .select()
+      .from(dictionarySources)
+      .where(inArray(dictionarySources.id, sourceIds));
 
     const translations = cleanTranslations(senses.map((sense) => sense.translation));
     return Response.json(
