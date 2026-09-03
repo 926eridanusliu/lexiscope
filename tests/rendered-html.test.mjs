@@ -27,7 +27,7 @@ test("server renders the LexiScope application shell", async () => {
 });
 
 test("keeps review, knowledge and test behavior in the source contract", async () => {
-  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, builder, curated] = await Promise.all([
+  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, commonTermsMigration, builder, curated, curatedV2] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -37,8 +37,10 @@ test("keeps review, knowledge and test behavior in the source contract", async (
     readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0001_hard_pete_wisdom.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0002_ili_curated_coverage.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0003_curated_common_abstract_terms.sql", import.meta.url), "utf8"),
     readFile(new URL("../scripts/build_lexicon_migration.py", import.meta.url), "utf8"),
     readFile(new URL("../db/curated_dictionary_entries.json", import.meta.url), "utf8"),
+    readFile(new URL("../db/curated_dictionary_entries_v2.json", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /MAX_REVIEW_SENSES = 3/);
@@ -72,7 +74,17 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(builder, /translated_ilis/);
   assert.match(coverageMigration, /lexiscope:intact:1/);
   assert.match(coverageMigration, /02137394-s/);
+  assert.match(commonTermsMigration, /lexiscope:caveat:1/);
+  assert.match(commonTermsMigration, /lexiscope:axiom:1/);
+  assert.match(commonTermsMigration, /lexiscope:rationale:1/);
+  assert.match(css, /\.study-card-front\s*\{\s*transform: rotateY\(0deg\)/s);
+  assert.match(css, /\.study-card-face[\s\S]*?width: 100%;[\s\S]*?height: 100%;/);
   assert.equal(JSON.parse(curated).entries[0].headword, "intact");
+  assert.deepEqual(JSON.parse(curatedV2).entries.map((entry) => entry.headword), [
+    "axiom",
+    "caveat",
+    "rationale",
+  ]);
 
   for (const source of [page, css, packageJson, lockfile, dictionaryRoute]) {
     assert.doesNotMatch(source, /pdfjs-dist|importPdf|PDF 文档知识助手/);

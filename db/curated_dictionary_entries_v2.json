@@ -1,0 +1,57 @@
+{
+  "source": {
+    "id": "lexiscope-curated-2",
+    "name": "LexiScope Curated Glossary",
+    "version": "2",
+    "license": "LexiScope project content",
+    "url": "https://lexiscope-word-lab.ariana0926-liu.chatgpt.site",
+    "attribution": "Reviewed for LexiScope"
+  },
+  "entries": [
+    {
+      "headword": "axiom",
+      "senses": [
+        {
+          "id": "lexiscope:axiom:1",
+          "partOfSpeech": "noun",
+          "translation": "公理；基本原理",
+          "definition": "a statement or principle accepted as true and used as a basis for reasoning"
+        }
+      ]
+    },
+    {
+      "headword": "caveat",
+      "senses": [
+        {
+          "id": "lexiscope:caveat:1",
+          "partOfSpeech": "noun",
+          "translation": "警告；注意事项",
+          "definition": "a warning or caution about a particular limitation or condition"
+        },
+        {
+          "id": "lexiscope:caveat:2",
+          "partOfSpeech": "noun",
+          "translation": "限制条件；附带说明",
+          "definition": "a qualification that limits the meaning or effect of a statement"
+        }
+      ]
+    },
+    {
+      "headword": "rationale",
+      "senses": [
+        {
+          "id": "lexiscope:rationale:1",
+          "partOfSpeech": "noun",
+          "translation": "根本理由；理论依据",
+          "definition": "the underlying reason or logical basis for a decision, action, or belief"
+        },
+        {
+          "id": "lexiscope:rationale:2",
+          "partOfSpeech": "noun",
+          "translation": "基本原理；逻辑说明",
+          "definition": "a reasoned explanation of the principles behind something"
+        }
+      ]
+    }
+  ]
+}
