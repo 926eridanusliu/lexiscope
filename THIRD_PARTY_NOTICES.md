@@ -87,3 +87,44 @@ English definitions for interface use.
 Source: <https://freedict.org/downloads/>
 
 License: <https://creativecommons.org/licenses/by-sa/3.0/legalcode>
+
+## ECDICT Computing Terms 2025
+
+The computing fallback layer is derived from ECDICT, a downloadable
+English-Chinese dictionary database. LexiScope imports only previously missing,
+corpus-ranked lowercase headwords that contain an explicit `[计]` translation
+and a usable English definition. Chinese translations are de-duplicated and
+limited to four concise values. Reviewed database entries take priority over
+this automatic fallback.
+
+Source: <https://github.com/skywind3000/ECDICT>
+
+MIT License
+
+Copyright (c) 2025 Linwei
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Reviewed database terminology
+
+LexiScope's concise database-specific senses are project-authored summaries
+reviewed against the PostgreSQL glossary and ECDICT terminology. They are not
+verbatim copies of the PostgreSQL documentation.
+
+Reference: <https://www.postgresql.org/docs/current/glossary.html>

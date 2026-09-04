@@ -27,7 +27,7 @@ test("server renders the LexiScope application shell", async () => {
 });
 
 test("keeps review, knowledge and test behavior in the source contract", async () => {
-  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, commonTermsMigration, freedictMigration, builder, freedictBuilder, curated, curatedV2, notices] = await Promise.all([
+  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, commonTermsMigration, freedictMigration, computingMigration, builder, freedictBuilder, computingBuilder, curated, curatedV2, databaseGlossary, notices, publicNotices] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -39,11 +39,15 @@ test("keeps review, knowledge and test behavior in the source contract", async (
     readFile(new URL("../drizzle/0002_ili_curated_coverage.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0003_curated_common_abstract_terms.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0004_freedict_missing_headwords.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0005_ecdict_computing_terms.sql", import.meta.url), "utf8"),
     readFile(new URL("../scripts/build_lexicon_migration.py", import.meta.url), "utf8"),
     readFile(new URL("../scripts/build_freedict_migration.py", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_ecdict_computing_migration.py", import.meta.url), "utf8"),
     readFile(new URL("../db/curated_dictionary_entries.json", import.meta.url), "utf8"),
     readFile(new URL("../db/curated_dictionary_entries_v2.json", import.meta.url), "utf8"),
+    readFile(new URL("../db/database_glossary_entries.json", import.meta.url), "utf8"),
     readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"),
+    readFile(new URL("../public/THIRD_PARTY_NOTICES.txt", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /MAX_REVIEW_SENSES = 3/);
@@ -83,7 +87,12 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(freedictMigration, /freedict-eng-zho-2025\.11\.23/);
   assert.match(freedictBuilder, /only headwords absent from earlier migrations/);
   assert.match(notices, /FreeDict English-Chinese 2025\.11\.23/);
-  assert.match(page, /CURRENT_LEXICON_REVISION = 4/);
+  assert.match(computingMigration, /ecdict-computing-2025/);
+  assert.match(computingMigration, /lexiscope-db:atomicity:1/);
+  assert.match(computingBuilder, /corpus-ranked lowercase headwords/);
+  assert.match(notices, /ECDICT Computing Terms 2025/);
+  assert.match(publicNotices, /ECDICT COMPUTING TERMS 2025/);
+  assert.match(page, /CURRENT_LEXICON_REVISION = 5/);
   assert.match(page, /refreshFavoriteFromLexicon/);
   assert.match(page, /MAX_FAVORITE_SUMMARY_MEANINGS = 2/);
   assert.match(css, /\.study-card-front\s*\{\s*transform: rotateY\(0deg\)/s);
@@ -94,6 +103,9 @@ test("keeps review, knowledge and test behavior in the source contract", async (
     "caveat",
     "rationale",
   ]);
+  assert.ok(JSON.parse(databaseGlossary).entries.length >= 50);
+  assert.ok(JSON.parse(databaseGlossary).entries.some((entry) => entry.headword === "atomicity"));
+  assert.ok(JSON.parse(databaseGlossary).entries.some((entry) => entry.headword === "hierarchical"));
 
   for (const source of [page, css, packageJson, lockfile, dictionaryRoute]) {
     assert.doesNotMatch(source, /pdfjs-dist|importPdf|PDF 文档知识助手/);

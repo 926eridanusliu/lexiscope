@@ -72,7 +72,7 @@ const FAVORITE_ACTIONS_WIDTH = 148;
 const MAX_REVIEW_SENSES = 3;
 const MAX_FAVORITE_SUMMARY_MEANINGS = 2;
 const MAX_CARD_TRANSLATIONS_PER_SENSE = 2;
-const CURRENT_LEXICON_REVISION = 4;
+const CURRENT_LEXICON_REVISION = 5;
 const FAVORITE_REFRESH_BATCH_SIZE = 6;
 const MAX_KNOWLEDGE_POINT_LENGTH = 1200;
 const EMPTY_TEST_STATS: TestStats = {
@@ -2228,7 +2228,11 @@ export default function Home() {
           <a href="https://freedict.org/downloads/" target="_blank" rel="noreferrer">
             FreeDict English-Chinese
           </a>
-          （CC BY-SA 3.0）补充。{" "}
+          （CC BY-SA 3.0）补充，计算机与数据库术语再由{" "}
+          <a href="https://github.com/skywind3000/ECDICT" target="_blank" rel="noreferrer">
+            ECDICT
+          </a>
+          和经过审核的数据库术语表补足。{" "}
           <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">
             完整许可
           </a>

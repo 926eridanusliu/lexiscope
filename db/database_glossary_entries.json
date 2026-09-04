@@ -1,0 +1,339 @@
+{
+  "entries": [
+    {
+      "headword": "atomicity",
+      "partOfSpeech": "noun",
+      "translation": "原子性；事务原子性",
+      "definition": "A transaction property requiring all operations to complete as one unit or none of them to take effect."
+    },
+    {
+      "headword": "consistency",
+      "partOfSpeech": "noun",
+      "translation": "一致性",
+      "definition": "A database property requiring committed data to satisfy all defined integrity rules and constraints."
+    },
+    {
+      "headword": "isolation",
+      "partOfSpeech": "noun",
+      "translation": "隔离性",
+      "definition": "A transaction property that prevents concurrent work from exposing incomplete intermediate changes."
+    },
+    {
+      "headword": "durability",
+      "partOfSpeech": "noun",
+      "translation": "持久性",
+      "definition": "A transaction property ensuring that committed changes survive a crash or system failure."
+    },
+    {
+      "headword": "ACID",
+      "partOfSpeech": "abbreviation",
+      "translation": "原子性、一致性、隔离性和持久性",
+      "definition": "The four core transaction properties: atomicity, consistency, isolation, and durability."
+    },
+    {
+      "headword": "transaction",
+      "partOfSpeech": "noun",
+      "translation": "事务",
+      "definition": "A group of database operations treated as one logical unit that succeeds or fails together."
+    },
+    {
+      "headword": "commit",
+      "partOfSpeech": "verb",
+      "translation": "提交事务；提交",
+      "definition": "To finalize a transaction so that its changes become durable and visible as allowed by the isolation level."
+    },
+    {
+      "headword": "rollback",
+      "partOfSpeech": "noun",
+      "translation": "回滚",
+      "definition": "The cancellation of a transaction and reversal of its uncommitted database changes."
+    },
+    {
+      "headword": "concurrency",
+      "partOfSpeech": "noun",
+      "translation": "并发；并发性",
+      "definition": "The execution of multiple independent database operations during overlapping periods of time."
+    },
+    {
+      "headword": "serializability",
+      "partOfSpeech": "noun",
+      "translation": "可串行化；可串行性",
+      "definition": "A correctness property under which concurrent transactions produce a result equivalent to some serial execution."
+    },
+    {
+      "headword": "schedule",
+      "partOfSpeech": "noun",
+      "translation": "调度；事务调度",
+      "definition": "An ordering of operations from one or more transactions, including operations that may be interleaved."
+    },
+    {
+      "headword": "deadlock",
+      "partOfSpeech": "noun",
+      "translation": "死锁",
+      "definition": "A state in which transactions wait on one another so that none can continue without intervention."
+    },
+    {
+      "headword": "lock",
+      "partOfSpeech": "noun",
+      "translation": "锁；数据库锁",
+      "definition": "A mechanism that limits simultaneous access to a database resource in order to coordinate concurrent operations."
+    },
+    {
+      "headword": "database",
+      "partOfSpeech": "noun",
+      "translation": "数据库",
+      "definition": "An organized collection of related data managed so that it can be stored, queried, and updated."
+    },
+    {
+      "headword": "DBMS",
+      "partOfSpeech": "abbreviation",
+      "translation": "数据库管理系统",
+      "definition": "Software that defines, stores, queries, updates, secures, and administers a database.",
+      "aliases": ["database management system"]
+    },
+    {
+      "headword": "relational database",
+      "partOfSpeech": "noun",
+      "translation": "关系数据库",
+      "definition": "A database that represents data using relations, commonly implemented as tables with rows and columns."
+    },
+    {
+      "headword": "hierarchical database",
+      "partOfSpeech": "noun",
+      "translation": "层次数据库；分层数据库",
+      "definition": "A database organized as a tree in which a record usually has one parent and may have multiple children."
+    },
+    {
+      "headword": "hierarchical",
+      "partOfSpeech": "adjective",
+      "translation": "分层的；层次化的",
+      "definition": "Organized into successive levels, such as a tree-shaped database structure."
+    },
+    {
+      "headword": "relational",
+      "partOfSpeech": "adjective",
+      "translation": "关系型的；关系数据库的",
+      "definition": "Based on the relational model, in which data is represented through relations and their attributes."
+    },
+    {
+      "headword": "schema",
+      "partOfSpeech": "noun",
+      "translation": "模式；数据库模式",
+      "definition": "A formal description of database objects, structures, constraints, and relationships."
+    },
+    {
+      "headword": "relation",
+      "partOfSpeech": "noun",
+      "translation": "关系",
+      "definition": "In the relational model, a set of tuples sharing the same attributes; it is commonly represented as a table."
+    },
+    {
+      "headword": "table",
+      "partOfSpeech": "noun",
+      "translation": "表；数据表",
+      "definition": "A named database relation that stores data in rows and columns."
+    },
+    {
+      "headword": "row",
+      "partOfSpeech": "noun",
+      "translation": "行；记录",
+      "definition": "One complete set of related attribute values in a database table."
+    },
+    {
+      "headword": "tuple",
+      "partOfSpeech": "noun",
+      "translation": "元组",
+      "definition": "An ordered set of attribute values representing one item in a relation."
+    },
+    {
+      "headword": "column",
+      "partOfSpeech": "noun",
+      "translation": "列；字段",
+      "definition": "A named attribute of a table whose values share a defined data type or domain."
+    },
+    {
+      "headword": "attribute",
+      "partOfSpeech": "noun",
+      "translation": "属性",
+      "definition": "A named characteristic with a data type or domain that forms part of a tuple or relation."
+    },
+    {
+      "headword": "field",
+      "partOfSpeech": "noun",
+      "translation": "字段；域",
+      "definition": "A named unit of data within a record, often corresponding to a table column."
+    },
+    {
+      "headword": "primary key",
+      "partOfSpeech": "noun",
+      "translation": "主键",
+      "definition": "The chosen candidate key whose value uniquely identifies each row in a table."
+    },
+    {
+      "headword": "foreign key",
+      "partOfSpeech": "noun",
+      "translation": "外键",
+      "definition": "A column or group of columns whose values reference a candidate key in another or the same table."
+    },
+    {
+      "headword": "candidate key",
+      "partOfSpeech": "noun",
+      "translation": "候选键",
+      "definition": "A minimal set of attributes capable of uniquely identifying every tuple in a relation."
+    },
+    {
+      "headword": "composite key",
+      "partOfSpeech": "noun",
+      "translation": "复合键；组合键",
+      "definition": "A key formed from two or more attributes that are used together to identify a row."
+    },
+    {
+      "headword": "referential integrity",
+      "partOfSpeech": "noun",
+      "translation": "参照完整性；引用完整性",
+      "definition": "A rule requiring each non-null foreign-key value to match a referenced candidate-key value."
+    },
+    {
+      "headword": "data integrity",
+      "partOfSpeech": "noun",
+      "translation": "数据完整性",
+      "definition": "The accuracy, validity, and consistency of data throughout its storage and use."
+    },
+    {
+      "headword": "integrity constraint",
+      "partOfSpeech": "noun",
+      "translation": "完整性约束",
+      "definition": "A rule enforced by a database to prevent data from entering an invalid state."
+    },
+    {
+      "headword": "normalization",
+      "partOfSpeech": "noun",
+      "translation": "规范化；数据库规范化",
+      "definition": "The process of organizing relations to reduce redundancy and avoid undesirable update dependencies."
+    },
+    {
+      "headword": "denormalization",
+      "partOfSpeech": "noun",
+      "translation": "反规范化",
+      "definition": "The deliberate introduction of controlled redundancy, often to simplify queries or improve read performance."
+    },
+    {
+      "headword": "first normal form",
+      "partOfSpeech": "noun",
+      "translation": "第一范式",
+      "definition": "A relational design condition requiring each attribute value to be atomic within the chosen data model."
+    },
+    {
+      "headword": "second normal form",
+      "partOfSpeech": "noun",
+      "translation": "第二范式",
+      "definition": "A normal form in which every non-key attribute depends on the whole of each candidate key."
+    },
+    {
+      "headword": "third normal form",
+      "partOfSpeech": "noun",
+      "translation": "第三范式",
+      "definition": "A normal form that removes inappropriate transitive dependencies of non-key attributes on candidate keys."
+    },
+    {
+      "headword": "functional dependency",
+      "partOfSpeech": "noun",
+      "translation": "函数依赖",
+      "definition": "A constraint in which one set of attributes determines the value of another set of attributes."
+    },
+    {
+      "headword": "multivalued dependency",
+      "partOfSpeech": "noun",
+      "translation": "多值依赖",
+      "definition": "A dependency in which one attribute set determines multiple independent values of another attribute set."
+    },
+    {
+      "headword": "query",
+      "partOfSpeech": "noun",
+      "translation": "查询；数据库查询",
+      "definition": "A request to retrieve or modify data in a database."
+    },
+    {
+      "headword": "query planner",
+      "partOfSpeech": "noun",
+      "translation": "查询规划器",
+      "definition": "The database component that chooses an execution strategy for a query."
+    },
+    {
+      "headword": "query optimizer",
+      "partOfSpeech": "noun",
+      "translation": "查询优化器",
+      "definition": "The database component that compares possible query plans and selects an efficient one.",
+      "aliases": ["optimizer"]
+    },
+    {
+      "headword": "index",
+      "partOfSpeech": "noun",
+      "translation": "索引",
+      "definition": "A database structure that accelerates access to selected rows at the cost of storage and update work."
+    },
+    {
+      "headword": "indexing",
+      "partOfSpeech": "noun",
+      "translation": "建立索引；索引技术",
+      "definition": "The design and maintenance of database indexes to improve data-access performance."
+    },
+    {
+      "headword": "join",
+      "partOfSpeech": "noun",
+      "translation": "连接；表连接",
+      "definition": "A relational operation that combines rows from two data sources according to a condition."
+    },
+    {
+      "headword": "null",
+      "partOfSpeech": "noun",
+      "translation": "空值；NULL 值",
+      "definition": "A database marker representing the absence of a known or applicable value."
+    },
+    {
+      "headword": "view",
+      "partOfSpeech": "noun",
+      "translation": "视图",
+      "definition": "A named query whose result can be used like a virtual table."
+    },
+    {
+      "headword": "materialized view",
+      "partOfSpeech": "noun",
+      "translation": "物化视图",
+      "definition": "A stored query result that must be refreshed to reflect later changes in its source data."
+    },
+    {
+      "headword": "entity-relationship model",
+      "partOfSpeech": "noun",
+      "translation": "实体—联系模型；ER 模型",
+      "definition": "A conceptual data model that describes entities, their attributes, and relationships among them.",
+      "aliases": ["entity relationship model", "ER model"]
+    },
+    {
+      "headword": "cardinality",
+      "partOfSpeech": "noun",
+      "translation": "基数；关系基数",
+      "definition": "The number of tuples in a relation, or the number of distinct values allowed or observed in a context."
+    },
+    {
+      "headword": "transaction log",
+      "partOfSpeech": "noun",
+      "translation": "事务日志",
+      "definition": "A durable record of database changes used to support recovery, rollback, and replication."
+    },
+    {
+      "headword": "write-ahead logging",
+      "partOfSpeech": "noun",
+      "translation": "预写式日志；WAL",
+      "definition": "A recovery technique that records a change in a durable log before the related data page is written.",
+      "aliases": ["write ahead logging"]
+    },
+    {
+      "headword": "multi-version concurrency control",
+      "partOfSpeech": "noun",
+      "translation": "多版本并发控制",
+      "definition": "A concurrency method that keeps multiple row versions so readers and writers can overlap with less blocking.",
+      "aliases": ["multiversion concurrency control", "MVCC"]
+    }
+  ]
+}
