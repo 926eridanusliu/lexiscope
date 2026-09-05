@@ -2402,22 +2402,35 @@ export default function Home() {
                   </span>
                 </button>
 
-                {testFlipped && (
-                  <div className="test-answer-area">
-                    <h3>你记住这个单词的意思了吗？</h3>
-                    <div className="test-choice-grid">
-                      <button type="button" onClick={() => answerTest("remembered")}>
-                        我记住了！😄
-                      </button>
-                      <button type="button" onClick={() => answerTest("partial")}>
-                        有几个意思我还不熟悉😵‍💫
-                      </button>
-                      <button type="button" onClick={() => answerTest("forgotten")}>
-                        什么意思？我完全不记得了😭
-                      </button>
-                    </div>
+                <div
+                  className={`test-answer-area ${testFlipped ? "is-visible" : ""}`}
+                  aria-hidden={!testFlipped}
+                >
+                  <h3>你记住这个单词的意思了吗？</h3>
+                  <div className="test-choice-grid">
+                    <button
+                      type="button"
+                      onClick={() => answerTest("remembered")}
+                      disabled={!testFlipped}
+                    >
+                      我记住了！😄
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => answerTest("partial")}
+                      disabled={!testFlipped}
+                    >
+                      有几个意思我还不熟悉😵‍💫
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => answerTest("forgotten")}
+                      disabled={!testFlipped}
+                    >
+                      什么意思？我完全不记得了😭
+                    </button>
                   </div>
-                )}
+                </div>
               </>
             )}
           </section>

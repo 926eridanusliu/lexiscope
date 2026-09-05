@@ -1941,7 +1941,12 @@ textarea:focus-visible {
 
 .test-answer-area {
   margin-top: 24px;
+  visibility: hidden;
   text-align: center;
+}
+
+.test-answer-area.is-visible {
+  visibility: visible;
 }
 
 .test-answer-area h3 {
