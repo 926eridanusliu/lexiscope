@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
-import { access, readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
-
-const developmentPreviewMeta =
-  /<meta(?=[^>]*\bname=["']codex-preview["'])(?=[^>]*\bcontent=["']development["'])[^>]*>/i;
-const templateRoot = new URL("../", import.meta.url);
-const previewRoot = new URL("../app/_sites-preview/", import.meta.url);
 
 async function render() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -13,79 +8,118 @@ async function render() {
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
+    new Request("http://localhost/", { headers: { accept: "text/html" } }),
+    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+    { waitUntil() {}, passThroughOnException() {} },
   );
 }
 
-test("server-renders the starter loading skeleton", async () => {
+test("server renders the LexiScope application shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, developmentPreviewMeta);
-  assert.match(html, /<title>Your site is taking shape<\/title>/i);
-  assert.match(html, /Building your site/);
-  assert.match(html, /Your site is taking shape/);
-  assert.match(
-    html,
-    /Your first version will appear here automatically when it’s ready\./,
-  );
-  assert.doesNotMatch(html, /Codex/);
-  assert.match(html, /react-loading-skeleton/);
-  assert.match(html, /role="status"/);
+  assert.match(html, /<title>LexiScope｜专业英语随身词典<\/title>/i);
+  assert.match(html, /专业英语随身词典/);
+  assert.match(html, /测试/);
+  assert.match(html, /收藏夹/);
 });
 
-test("keeps the loading skeleton scoped and disposable", async () => {
-  const [preview, css, page, layout, packageJson, files] = await Promise.all([
-    readFile(new URL("SkeletonPreview.tsx", previewRoot), "utf8"),
-    readFile(new URL("preview.css", previewRoot), "utf8"),
+test("keeps review, knowledge and test behavior in the source contract", async () => {
+  const [page, css, packageJson, lockfile, dictionaryRoute, schema, hosting, migration, coverageMigration, commonTermsMigration, freedictMigration, computingMigration, builder, freedictBuilder, computingBuilder, curated, curatedV2, databaseGlossary, notices, publicNotices] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
-    readdir(previewRoot),
+    readFile(new URL("../package-lock.json", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/dictionary/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+    readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0001_hard_pete_wisdom.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0002_ili_curated_coverage.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0003_curated_common_abstract_terms.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0004_freedict_missing_headwords.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0005_ecdict_computing_terms.sql", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_lexicon_migration.py", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_freedict_migration.py", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_ecdict_computing_migration.py", import.meta.url), "utf8"),
+    readFile(new URL("../db/curated_dictionary_entries.json", import.meta.url), "utf8"),
+    readFile(new URL("../db/curated_dictionary_entries_v2.json", import.meta.url), "utf8"),
+    readFile(new URL("../db/database_glossary_entries.json", import.meta.url), "utf8"),
+    readFile(new URL("../THIRD_PARTY_NOTICES.md", import.meta.url), "utf8"),
+    readFile(new URL("../public/THIRD_PARTY_NOTICES.txt", import.meta.url), "utf8"),
   ]);
 
-  assert.deepEqual(files.sort(), ["SkeletonPreview.tsx", "preview.css"]);
-  assert.match(preview, /from "react-loading-skeleton"/);
-  assert.match(preview, /baseColor="#eceae7"/);
-  assert.match(preview, /highlightColor="#f9f8f6"/);
-  assert.match(preview, /duration=\{2\.8\}/);
-  assert.match(preview, /sites-skeleton-search-placeholder/);
-  assert.match(packageJson, /"react-loading-skeleton": "3\.5\.0"/);
+  assert.match(page, /MAX_REVIEW_SENSES = 3/);
+  assert.match(page, /knowledgePoint\?: string/);
+  assert.match(page, /testStats\?: TestStats/);
+  assert.match(page, /REVIEW MODE/);
+  assert.match(page, /WORD TEST/);
+  assert.match(page, /我记住了！😄/);
+  assert.match(page, /有几个意思我还不熟悉😵‍💫/);
+  assert.match(page, /什么意思？我完全不记得了😭/);
+  assert.ok(page.includes('glomming: {\n    translation: "偷取；抓取；盯着看；黏附"'));
+  assert.ok(page.includes('manifold: {\n    translation: "流形；歧管；多种多样"'));
+  assert.ok(page.includes('epsilon: {\n    translation: "艾普西隆；任意小的正数；误差阈值"'));
+  assert.match(page, /function cleanChineseTranslation/);
+  assert.match(css, /\.review-card-grid/);
+  assert.match(css, /\.knowledge-editor/);
+  assert.match(css, /\.test-choice-grid/);
+  assert.match(page, /className={`test-answer-area \$\{testFlipped \? "is-visible" : ""\}`}/);
+  assert.match(page, /disabled={!testFlipped}/);
+  assert.match(page, /TEST_SESSION_STORAGE_KEY = "lexiscope-test-session-v1"/);
+  assert.match(page, /function readTestSession/);
+  assert.match(page, /personalizedTranslations\?: Record<string, string>/);
+  assert.match(page, /双击中文释义可保存个人记忆版本/);
+  assert.match(page, /testSenseGroups\.map/);
+  assert.match(css, /\.test-answer-area\s*\{[\s\S]*?visibility: hidden;/);
+  assert.match(css, /\.test-answer-area\.is-visible\s*\{[\s\S]*?visibility: visible;/);
+  assert.match(css, /\.test-meaning-group/);
+  assert.match(page, /\/api\/dictionary\?q=/);
+  assert.match(page, /LexiScope 后端词库/);
+  assert.match(page, /当前词库尚未收录该词/);
+  assert.match(page, /词典服务暂时无法访问，请稍后重试/);
+  assert.match(page, /已找到英文义项，但中文释义仍在补充中/);
+  assert.match(dictionaryRoute, /dictionaryAliases/);
+  assert.match(dictionaryRoute, /dictionarySenses/);
+  assert.match(schema, /dictionarySources/);
+  assert.match(schema, /translationSourceId/);
+  assert.equal(JSON.parse(hosting).d1, "DB");
+  assert.match(migration, /Chinese Open Wordnet/);
+  assert.match(migration, /\(55818,/);
+  assert.match(builder, /parse_synset_ilis/);
+  assert.match(builder, /translated_ilis/);
+  assert.match(coverageMigration, /lexiscope:intact:1/);
+  assert.match(coverageMigration, /02137394-s/);
+  assert.match(commonTermsMigration, /lexiscope:caveat:1/);
+  assert.match(commonTermsMigration, /lexiscope:axiom:1/);
+  assert.match(commonTermsMigration, /lexiscope:rationale:1/);
+  assert.match(freedictMigration, /freedict-eng-zho-2025\.11\.23/);
+  assert.match(freedictBuilder, /only headwords absent from earlier migrations/);
+  assert.match(notices, /FreeDict English-Chinese 2025\.11\.23/);
+  assert.match(computingMigration, /ecdict-computing-2025/);
+  assert.match(computingMigration, /lexiscope-db:atomicity:1/);
+  assert.match(computingBuilder, /corpus-ranked lowercase headwords/);
+  assert.match(notices, /ECDICT Computing Terms 2025/);
+  assert.match(publicNotices, /ECDICT COMPUTING TERMS 2025/);
+  assert.match(page, /CURRENT_LEXICON_REVISION = 5/);
+  assert.match(page, /refreshFavoriteFromLexicon/);
+  assert.match(page, /MAX_FAVORITE_SUMMARY_MEANINGS = 2/);
+  assert.match(css, /\.study-card-front\s*\{\s*transform: rotateY\(0deg\)/s);
+  assert.match(css, /\.study-card-face[\s\S]*?width: 100%;[\s\S]*?height: 100%;/);
+  assert.equal(JSON.parse(curated).entries[0].headword, "intact");
+  assert.deepEqual(JSON.parse(curatedV2).entries.map((entry) => entry.headword), [
+    "axiom",
+    "caveat",
+    "rationale",
+  ]);
+  assert.ok(JSON.parse(databaseGlossary).entries.length >= 50);
+  assert.ok(JSON.parse(databaseGlossary).entries.some((entry) => entry.headword === "atomicity"));
+  assert.ok(JSON.parse(databaseGlossary).entries.some((entry) => entry.headword === "hierarchical"));
 
-  const shellIndex = preview.indexOf('className="sites-skeleton-shell"');
-  const statusIndex = preview.indexOf('className="sites-skeleton-status"');
-  assert.ok(shellIndex >= 0 && statusIndex > shellIndex);
-  assert.match(css, /position:\s*fixed/);
-  assert.match(css, /inset:\s*0/);
-  assert.match(css, /opacity:\s*0\.52/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.doesNotMatch(css, /#020617|canvas|pets|progress/i);
-  assert.doesNotMatch(
-    preview,
-    /loading-spinner|status-mark|status-progress|canvas|cookie|random/i,
-  );
-
-  assert.match(page, /export const metadata:\s*Metadata/);
-  assert.match(page, /"codex-preview": "development"/);
-  assert.match(page, /<SkeletonPreview \/>/);
-  assert.match(layout, /title:\s*"Starter Project"/);
-  assert.doesNotMatch(layout, /codex-preview|_sites-preview|themeColor|\bViewport\b/);
-  assert.doesNotMatch(css, /(^|\s)(html|body)\s*\{/m);
-
-  await assert.rejects(
-    access(new URL("public/_sites-preview", templateRoot)),
-  );
+  for (const source of [page, css, packageJson, lockfile, dictionaryRoute]) {
+    assert.doesNotMatch(source, /pdfjs-dist|importPdf|PDF 文档知识助手/);
+  }
+  assert.doesNotMatch(page, /oxfordlearnersdictionaries|Oxford Learner/);
+  assert.doesNotMatch(page, /dictionaryapi\.dev|mymemory\.translated\.net/);
 });

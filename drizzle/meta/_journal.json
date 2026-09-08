@@ -1,5 +1,48 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1788421848791,
+      "tag": "0000_next_paladin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1788421911872,
+      "tag": "0001_hard_pete_wisdom",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1788430000000,
+      "tag": "0002_ili_curated_coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1788432200000,
+      "tag": "0003_curated_common_abstract_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1788433800000,
+      "tag": "0004_freedict_missing_headwords",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1788512400000,
+      "tag": "0005_ecdict_computing_terms",
+      "breakpoints": true
+    }
+  ]
 }
