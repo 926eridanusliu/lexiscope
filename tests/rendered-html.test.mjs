@@ -67,8 +67,14 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(css, /\.test-choice-grid/);
   assert.match(page, /className={`test-answer-area \$\{testFlipped \? "is-visible" : ""\}`}/);
   assert.match(page, /disabled={!testFlipped}/);
+  assert.match(page, /TEST_SESSION_STORAGE_KEY = "lexiscope-test-session-v1"/);
+  assert.match(page, /function readTestSession/);
+  assert.match(page, /personalizedTranslations\?: Record<string, string>/);
+  assert.match(page, /双击中文释义可保存个人记忆版本/);
+  assert.match(page, /testSenseGroups\.map/);
   assert.match(css, /\.test-answer-area\s*\{[\s\S]*?visibility: hidden;/);
   assert.match(css, /\.test-answer-area\.is-visible\s*\{[\s\S]*?visibility: visible;/);
+  assert.match(css, /\.test-meaning-group/);
   assert.match(page, /\/api\/dictionary\?q=/);
   assert.match(page, /LexiScope 后端词库/);
   assert.match(page, /当前词库尚未收录该词/);

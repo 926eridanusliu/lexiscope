@@ -1927,6 +1927,73 @@ textarea:focus-visible {
   margin: 0 auto;
 }
 
+.test-flashcard:focus-visible {
+  outline: 3px solid rgba(29, 108, 77, 0.28);
+  outline-offset: 4px;
+}
+
+.test-meaning-groups {
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.review-meaning-list > .test-meaning-group {
+  display: grid;
+  grid-template-columns: minmax(88px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.test-meaning-group > strong {
+  color: var(--muted);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.test-meaning-group > span {
+  display: grid;
+  gap: 5px;
+}
+
+.test-editable-meaning {
+  display: block;
+  min-width: 0;
+  border-radius: 4px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.test-editable-meaning[role="button"] {
+  cursor: text;
+}
+
+.test-editable-meaning[role="button"]:hover,
+.test-editable-meaning[role="button"]:focus-visible {
+  background: #edf3ef;
+  outline: 0;
+}
+
+.test-editable-meaning input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--green);
+  border-radius: 3px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+
+.study-card-back > .test-edit-hint {
+  margin-top: 10px;
+  color: #658074;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .test-flashcard .study-card-back em {
   display: block;
   margin-top: 18px;
@@ -2182,6 +2249,15 @@ textarea:focus-visible {
   .test-choice-grid,
   .notebook-tools {
     grid-template-columns: 1fr;
+  }
+
+  .review-meaning-list > .test-meaning-group {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .test-editable-meaning {
+    font-size: 18px;
   }
 
   .study-card-face {

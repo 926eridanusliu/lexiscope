@@ -53,6 +53,7 @@ type FavoriteWord = {
   pinned?: boolean;
   knowledgePoint?: string;
   reviewSenseKeys?: string[];
+  personalizedTranslations?: Record<string, string>;
   testStats?: TestStats;
   lexiconRevision?: number;
   savedAt: number;
@@ -63,6 +64,7 @@ type FavoriteSort = "alphabetical" | "recent";
 
 const FAVORITES_STORAGE_KEY = "lexiscope-favorites-v1";
 const LOOKUP_CACHE_STORAGE_KEY = "lexiscope-lookup-cache-v1";
+const TEST_SESSION_STORAGE_KEY = "lexiscope-test-session-v1";
 const LEGACY_PDF_STORAGE_KEYS = [
   "lexiscope-pdf-knowledge-v1",
   "lexiscope-document-report-v1",
@@ -79,6 +81,13 @@ const EMPTY_TEST_STATS: TestStats = {
   remembered: 0,
   partial: 0,
   forgotten: 0,
+};
+
+type TestSession = {
+  queue: string[];
+  index: number;
+  flipped: boolean;
+  skippedCount: number;
 };
 
 const glossary: Record<string, WordEntry> = {
@@ -742,6 +751,10 @@ function senseKey(sense: DictionarySense) {
   return `${sense.partOfSpeech}|${sense.translation}|${sense.explanation}`;
 }
 
+function personalizedTranslationKey(sense: DictionarySense) {
+  return `${sense.partOfSpeech}|${sense.explanation}`;
+}
+
 function containsChinese(text: string) {
   return /[\u3400-\u9fff]/.test(text);
 }
@@ -786,6 +799,16 @@ function getUsableFavoriteSenses(favorite: FavoriteWord) {
   );
 }
 
+function applyPersonalizedTranslation(
+  favorite: FavoriteWord,
+  sense: DictionarySense,
+) {
+  const personalized = cleanChineseTranslation(
+    favorite.personalizedTranslations?.[personalizedTranslationKey(sense)] ?? "",
+  );
+  return personalized ? { ...sense, translation: personalized } : sense;
+}
+
 function compactCardTranslation(value: string) {
   const cleaned = cleanChineseTranslation(value);
   if (!cleaned) return "";
@@ -823,11 +846,40 @@ function getSelectedReviewSenses(favorite: FavoriteWord) {
   const available = (selected.length ? selected : senses)
     .slice(0, MAX_REVIEW_SENSES)
     .map((sense) => ({
-      ...sense,
-      translation: compactCardTranslation(sense.translation),
+      ...applyPersonalizedTranslation(favorite, sense),
+      translation: compactCardTranslation(
+        applyPersonalizedTranslation(favorite, sense).translation,
+      ),
     }))
     .filter((sense) => Boolean(sense.translation));
   return available;
+}
+
+function getFavoriteDisplaySenses(favorite: FavoriteWord) {
+  return getUsableFavoriteSenses(favorite).map((sense) =>
+    applyPersonalizedTranslation(favorite, sense),
+  );
+}
+
+function readTestSession() {
+  try {
+    const raw = window.localStorage.getItem(TEST_SESSION_STORAGE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as Partial<TestSession>;
+    if (
+      !Array.isArray(parsed.queue) ||
+      !parsed.queue.every((word) => typeof word === "string") ||
+      typeof parsed.index !== "number" ||
+      typeof parsed.flipped !== "boolean" ||
+      typeof parsed.skippedCount !== "number"
+    ) {
+      throw new Error("Invalid test session");
+    }
+    return parsed as TestSession;
+  } catch {
+    window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+    return undefined;
+  }
 }
 
 function isMastered(favorite: FavoriteWord) {
@@ -1037,6 +1089,8 @@ export default function Home() {
   const [testIndex, setTestIndex] = useState(0);
   const [testFlipped, setTestFlipped] = useState(false);
   const [testFinished, setTestFinished] = useState(false);
+  const [editingTestSenseKey, setEditingTestSenseKey] = useState<string | null>(null);
+  const [testSenseDraft, setTestSenseDraft] = useState("");
   const [testLibraryOpen, setTestLibraryOpen] = useState(false);
   const [openFavoriteActions, setOpenFavoriteActions] = useState<string | null>(null);
   const [favoriteSwipeOffset, setFavoriteSwipeOffset] = useState<{
@@ -1068,14 +1122,18 @@ export default function Home() {
   const entry = useMemo(
     () => {
       const baseEntry = localEntry ?? genericEntry(normalized || "word", translation, remoteSenses);
-      if (!savedFavoriteSenses?.length) return baseEntry;
+      if (!savedFavoriteSenses?.length || !currentFavorite) return baseEntry;
+      const displaySenses = getFavoriteDisplaySenses(currentFavorite);
       return {
         ...baseEntry,
-        translation: currentFavorite?.translation || baseEntry.translation,
-        senses: savedFavoriteSenses,
+        translation: summarizeChineseMeanings(
+          currentFavorite?.translation || baseEntry.translation,
+          displaySenses,
+        ),
+        senses: displaySenses,
       };
     },
-    [currentFavorite?.translation, localEntry, normalized, remoteSenses, savedFavoriteSenses, translation],
+    [currentFavorite, localEntry, normalized, remoteSenses, savedFavoriteSenses, translation],
   );
   const isFavorite = Boolean(currentFavorite);
   const activeSenseCandidates =
@@ -1122,7 +1180,20 @@ export default function Home() {
   const testFavorite = favorites.find(
     (favorite) => favorite.word === testQueue[testIndex],
   );
-  const testSenses = testFavorite ? getSelectedReviewSenses(testFavorite) : [];
+  const testSenseGroups = useMemo(() => {
+    const groups = new Map<string, DictionarySense[]>();
+    for (const sense of testFavorite
+      ? getSelectedReviewSenses(testFavorite)
+      : []) {
+      const group = groups.get(sense.partOfSpeech) ?? [];
+      group.push(sense);
+      groups.set(sense.partOfSpeech, group);
+    }
+    return Array.from(groups, ([partOfSpeech, senses]) => ({
+      partOfSpeech,
+      senses,
+    }));
+  }, [testFavorite]);
   const remainingTestCount = favorites.filter((favorite) => !isMastered(favorite)).length;
   const storageBytes = useMemo(
     () => new TextEncoder().encode(JSON.stringify(favorites)).length,
@@ -1190,6 +1261,18 @@ export default function Home() {
                     .filter((key) => typeof key === "string")
                     .slice(0, MAX_REVIEW_SENSES)
                 : undefined,
+              personalizedTranslations:
+                item.personalizedTranslations &&
+                typeof item.personalizedTranslations === "object"
+                  ? Object.fromEntries(
+                      Object.entries(item.personalizedTranslations).filter(
+                        ([key, value]) =>
+                          typeof key === "string" &&
+                          typeof value === "string" &&
+                          Boolean(cleanChineseTranslation(value)),
+                      ),
+                    )
+                  : undefined,
               testStats: {
                 remembered:
                   typeof testStats?.remembered === "number"
@@ -1228,6 +1311,25 @@ export default function Home() {
       window.localStorage.removeItem(storageKey);
     }
   }, []);
+
+  useEffect(() => {
+    if (testQueue.length === 0) return;
+    if (testFinished) {
+      window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+      return;
+    }
+    const session: TestSession = {
+      queue: testQueue,
+      index: testIndex,
+      flipped: testFlipped,
+      skippedCount: testSkippedCount,
+    };
+    try {
+      window.localStorage.setItem(TEST_SESSION_STORAGE_KEY, JSON.stringify(session));
+    } catch {
+      // Test progress is best-effort when browser storage is unavailable.
+    }
+  }, [testFinished, testFlipped, testIndex, testQueue, testSkippedCount]);
 
   useEffect(() => {
     // Keep the editor aligned with the word currently being viewed.
@@ -1464,7 +1566,7 @@ export default function Home() {
       ...favorite,
       translation: summarizeChineseMeanings(
         favorite.translation,
-        favorite.senses,
+        getFavoriteDisplaySenses(favorite),
       ),
     }));
     try {
@@ -1643,11 +1745,31 @@ export default function Home() {
         (favorite) =>
           !isMastered(favorite) && getSelectedReviewSenses(favorite).length === 0,
       ).length;
-      setTestQueue(queue);
-      setTestSkippedCount(skippedCount);
-      setTestIndex(0);
-      setTestFlipped(false);
-      setTestFinished(queue.length === 0);
+      const savedSession = readTestSession();
+      const eligibleWords = new Set(queue);
+      const resumedQueue = savedSession?.queue.filter((word) =>
+        eligibleWords.has(word),
+      );
+      const savedCurrentWord = savedSession?.queue[savedSession.index];
+      const resumedIndex = savedCurrentWord
+        ? resumedQueue?.indexOf(savedCurrentWord) ?? -1
+        : -1;
+      const canResume = Boolean(
+        savedSession && resumedQueue?.length && resumedIndex >= 0,
+      );
+      const nextQueue = canResume ? resumedQueue! : queue;
+      setTestQueue(nextQueue);
+      setTestSkippedCount(
+        canResume ? savedSession!.skippedCount : skippedCount,
+      );
+      setTestIndex(canResume ? resumedIndex : 0);
+      setTestFlipped(canResume ? savedSession!.flipped : false);
+      setTestFinished(nextQueue.length === 0);
+      setEditingTestSenseKey(null);
+      setTestSenseDraft("");
+      if (!canResume && nextQueue.length === 0) {
+        window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+      }
       setTestModeOpen(true);
       setFavoritesOpen(false);
     } finally {
@@ -1672,10 +1794,48 @@ export default function Home() {
     );
     if (testIndex + 1 >= testQueue.length) {
       setTestFinished(true);
+      setEditingTestSenseKey(null);
+      window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
     } else {
       setTestIndex((current) => current + 1);
       setTestFlipped(false);
+      setEditingTestSenseKey(null);
+      setTestSenseDraft("");
     }
+  }
+
+  function beginEditingTestSense(sense: DictionarySense) {
+    setEditingTestSenseKey(personalizedTranslationKey(sense));
+    setTestSenseDraft(sense.translation);
+  }
+
+  function cancelEditingTestSense() {
+    setEditingTestSenseKey(null);
+    setTestSenseDraft("");
+  }
+
+  function savePersonalizedTestSense(sense: DictionarySense) {
+    if (!testFavorite) return;
+    const personalizedTranslation = cleanChineseTranslation(testSenseDraft);
+    if (!personalizedTranslation) {
+      cancelEditingTestSense();
+      return;
+    }
+    const key = personalizedTranslationKey(sense);
+    saveFavorites(
+      favorites.map((favorite) =>
+        favorite.word === testFavorite.word
+          ? {
+              ...favorite,
+              personalizedTranslations: {
+                ...favorite.personalizedTranslations,
+                [key]: personalizedTranslation,
+              },
+            }
+          : favorite,
+      ),
+    );
+    cancelEditingTestSense();
   }
 
   function navigateReviewedFavorite(direction: "previous" | "next") {
@@ -2377,10 +2537,22 @@ export default function Home() {
                   </span>
                   <strong>{testFavorite.word}</strong>
                 </div>
-                <button
+                <div
                   className={`test-flashcard ${testFlipped ? "is-flipped" : ""}`}
-                  type="button"
-                  onClick={() => setTestFlipped((flipped) => !flipped)}
+                  role="button"
+                  tabIndex={0}
+                  onClick={(event) => {
+                    const target = event.target as HTMLElement;
+                    if (target.closest("[data-editable-meaning]")) return;
+                    setTestFlipped((flipped) => !flipped);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setTestFlipped((flipped) => !flipped);
+                    }
+                  }}
                   aria-label={testFlipped ? "翻回英文单词" : "翻转并查看答案"}
                 >
                   <span className="study-card-inner">
@@ -2390,17 +2562,73 @@ export default function Home() {
                     </span>
                     <span className="study-card-face study-card-back">
                       <small>中文释义</small>
-                      <span className="review-meaning-list">
-                        {testSenses.map((sense) => (
-                          <span key={senseKey(sense)}>{sense.translation}</span>
+                      <span className="review-meaning-list test-meaning-groups">
+                        {testSenseGroups.map((group) => (
+                          <span className="test-meaning-group" key={group.partOfSpeech}>
+                            <strong>{group.partOfSpeech}</strong>
+                            <span>
+                              {group.senses.map((sense) => {
+                                const key = personalizedTranslationKey(sense);
+                                const isEditing = editingTestSenseKey === key;
+                                return (
+                                  <span
+                                    className="test-editable-meaning"
+                                    data-editable-meaning
+                                    key={key}
+                                    onClick={(event) => event.stopPropagation()}
+                                    onDoubleClick={(event) => {
+                                      event.stopPropagation();
+                                      beginEditingTestSense(sense);
+                                    }}
+                                    onKeyDown={(event) => {
+                                      event.stopPropagation();
+                                      if (!isEditing && (event.key === "Enter" || event.key === " ")) {
+                                        event.preventDefault();
+                                        beginEditingTestSense(sense);
+                                      }
+                                    }}
+                                    role={isEditing ? undefined : "button"}
+                                    tabIndex={isEditing ? -1 : 0}
+                                    title="双击修改个人释义"
+                                  >
+                                    {isEditing ? (
+                                      <input
+                                        autoFocus
+                                        value={testSenseDraft}
+                                        maxLength={120}
+                                        aria-label={`修改 ${testFavorite.word} 的个人释义`}
+                                        onChange={(event) => setTestSenseDraft(event.target.value)}
+                                        onClick={(event) => event.stopPropagation()}
+                                        onDoubleClick={(event) => event.stopPropagation()}
+                                        onBlur={() => savePersonalizedTestSense(sense)}
+                                        onKeyDown={(event) => {
+                                          event.stopPropagation();
+                                          if (event.key === "Enter") {
+                                            event.preventDefault();
+                                            savePersonalizedTestSense(sense);
+                                          } else if (event.key === "Escape") {
+                                            event.preventDefault();
+                                            cancelEditingTestSense();
+                                          }
+                                        }}
+                                      />
+                                    ) : (
+                                      sense.translation
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          </span>
                         ))}
                       </span>
+                      <small className="test-edit-hint">双击中文释义可保存个人记忆版本</small>
                       {testFavorite.knowledgePoint && (
                         <em>{testFavorite.knowledgePoint}</em>
                       )}
                     </span>
                   </span>
-                </button>
+                </div>
 
                 <div
                   className={`test-answer-area ${testFlipped ? "is-visible" : ""}`}
@@ -2622,7 +2850,10 @@ export default function Home() {
                           )}
                         </span>
                         <span className="favorite-translation">
-                          {summarizeChineseMeanings(favorite.translation, favorite.senses)}
+                          {summarizeChineseMeanings(
+                            favorite.translation,
+                            getFavoriteDisplaySenses(favorite),
+                          )}
                         </span>
                         <span className="review-count">
                           已复习 <strong>{favorite.reviewCount}</strong> 次
