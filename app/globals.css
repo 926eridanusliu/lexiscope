@@ -931,6 +931,47 @@ footer .source-attribution a {
   color: var(--ink);
 }
 
+.favorites-search {
+  display: grid;
+  gap: 7px;
+  padding-top: 18px;
+}
+
+.favorites-search label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.favorites-search > span {
+  position: relative;
+  display: block;
+}
+
+.favorites-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 42px 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.favorites-search > span > button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 20px;
+  transform: translateY(-50%);
+}
+
 .sort-control {
   display: flex;
   padding: 3px;
@@ -1017,7 +1058,7 @@ footer .source-attribution a {
   display: block;
   min-width: 0;
   width: 100%;
-  padding: 20px 12px 20px 2px;
+  padding: 20px 76px 20px 2px;
   border: 0;
   background: var(--white);
   text-align: left;
@@ -1026,6 +1067,32 @@ footer .source-attribution a {
   transition: transform 210ms ease;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.favorite-visible-delete {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 8px;
+  padding: 7px 9px;
+  border: 1px solid #d6a49a;
+  background: #fff8f6;
+  color: #8a3d2d;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transform: translateY(-50%);
+  transition: opacity 150ms ease;
+}
+
+.favorite-item.is-actions-open .favorite-visible-delete,
+.favorite-item.is-swiping .favorite-visible-delete {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.favorites-search-empty {
+  padding-block: 48px;
 }
 
 .favorite-item.is-swiping .favorite-review {
@@ -1920,6 +1987,28 @@ textarea:focus-visible {
   font-size: 18px;
 }
 
+.test-progress-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.test-progress-actions > button {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.test-progress-actions > button:hover,
+.test-progress-actions > button:focus-visible {
+  border-color: var(--green);
+  color: var(--green);
+}
+
 .test-flashcard {
   display: block;
   width: min(620px, 100%);
@@ -1959,31 +2048,101 @@ textarea:focus-visible {
 }
 
 .test-editable-meaning {
-  display: block;
+  display: grid;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
   border-radius: 4px;
   font-size: 20px;
   line-height: 1.35;
 }
 
-.test-editable-meaning[role="button"] {
+.test-meaning-text {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
   cursor: text;
+  font: inherit;
+  text-align: left;
 }
 
-.test-editable-meaning[role="button"]:hover,
-.test-editable-meaning[role="button"]:focus-visible {
+.test-meaning-text:hover,
+.test-meaning-text:focus-visible {
   background: #edf3ef;
   outline: 0;
 }
 
-.test-editable-meaning input {
+.test-meaning-delete {
+  padding: 5px 7px;
+  border: 0;
+  background: transparent;
+  color: #9b4235;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.test-meaning-editor {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+
+.test-meaning-editor textarea {
   width: 100%;
-  padding: 6px 8px;
+  min-height: 72px;
+  resize: vertical;
+  padding: 8px;
   border: 1px solid var(--green);
   border-radius: 3px;
   background: white;
   color: var(--ink);
   font: inherit;
+}
+
+.test-meaning-editor > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.test-meaning-editor small {
+  margin-right: auto;
+  color: var(--muted);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 10px;
+}
+
+.test-meaning-editor button,
+.test-meaning-add {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.test-meaning-editor button:first-of-type {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.test-meaning-add {
+  justify-self: start;
+  margin-top: 2px;
+  border-style: dashed;
+  color: var(--green);
+}
+
+.test-meaning-adder {
+  padding-top: 5px;
 }
 
 .study-card-back > .test-edit-hint {
