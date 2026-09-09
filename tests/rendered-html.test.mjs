@@ -70,11 +70,26 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(page, /TEST_SESSION_STORAGE_KEY = "lexiscope-test-session-v1"/);
   assert.match(page, /function readTestSession/);
   assert.match(page, /personalizedTranslations\?: Record<string, string>/);
-  assert.match(page, /双击中文释义可保存个人记忆版本/);
+  assert.match(page, /personalizedSenseLines\?: Record<string, string\[\]>/);
+  assert.match(page, /MAX_PERSONALIZED_TRANSLATION_LENGTH = 1000/);
+  assert.match(page, /＋ 添加一行释义/);
+  assert.match(page, /删除释义：/);
+  assert.match(page, /双击可修改；也可添加或删除整行，仅影响个人收藏/);
   assert.match(page, /testSenseGroups\.map/);
+  assert.match(page, /查找收藏词/);
+  assert.match(page, /className="favorite-visible-delete"/);
+  assert.match(page, /function skipTestWord\(\)/);
+  assert.match(page, />\s*跳过\s*<\/button>/);
+  const skipTestBody = page.slice(
+    page.indexOf("function skipTestWord()"),
+    page.indexOf("function testSenseEditorKey"),
+  );
+  assert.doesNotMatch(skipTestBody, /saveFavorites|testStats/);
   assert.match(css, /\.test-answer-area\s*\{[\s\S]*?visibility: hidden;/);
   assert.match(css, /\.test-answer-area\.is-visible\s*\{[\s\S]*?visibility: visible;/);
   assert.match(css, /\.test-meaning-group/);
+  assert.match(css, /\.favorite-visible-delete/);
+  assert.match(css, /\.favorites-search/);
   assert.match(page, /\/api\/dictionary\?q=/);
   assert.match(page, /LexiScope 后端词库/);
   assert.match(page, /当前词库尚未收录该词/);
