@@ -192,6 +192,11 @@ main {
   line-height: 1.8;
 }
 
+.hero-copy span {
+  display: block;
+  text-align: center;
+}
+
 .search-shell {
   padding: 18px;
   background: var(--white);
@@ -2258,7 +2263,7 @@ textarea:focus-visible {
 
 .notebook-tools {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
   margin-bottom: 20px;
 }
