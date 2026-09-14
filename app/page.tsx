@@ -67,10 +67,14 @@ type FavoriteWord = {
 };
 
 type FavoriteSort = "alphabetical" | "recent";
+type TestMode = "ordinary" | "review";
 
 const FAVORITES_STORAGE_KEY = "lexiscope-favorites-v1";
 const LOOKUP_CACHE_STORAGE_KEY = "lexiscope-lookup-cache-v1";
-const TEST_SESSION_STORAGE_KEY = "lexiscope-test-session-v1";
+const TEST_SESSION_STORAGE_KEYS: Record<TestMode, string> = {
+  ordinary: "lexiscope-test-session-v1",
+  review: "lexiscope-review-test-session-v1",
+};
 const LEGACY_PDF_STORAGE_KEYS = [
   "lexiscope-pdf-knowledge-v1",
   "lexiscope-document-report-v1",
@@ -95,6 +99,7 @@ type TestSession = {
   index: number;
   flipped: boolean;
   skippedCount: number;
+  results: TestStats;
 };
 
 const glossary: Record<string, WordEntry> = {
@@ -896,9 +901,10 @@ function getFavoriteDisplaySenses(favorite: FavoriteWord) {
   );
 }
 
-function readTestSession() {
+function readTestSession(mode: TestMode) {
+  const storageKey = TEST_SESSION_STORAGE_KEYS[mode];
   try {
-    const raw = window.localStorage.getItem(TEST_SESSION_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return undefined;
     const parsed = JSON.parse(raw) as Partial<TestSession>;
     if (
@@ -910,15 +916,41 @@ function readTestSession() {
     ) {
       throw new Error("Invalid test session");
     }
-    return parsed as TestSession;
+    return {
+      ...(parsed as TestSession),
+      results: {
+        remembered:
+          typeof parsed.results?.remembered === "number"
+            ? parsed.results.remembered
+            : 0,
+        partial:
+          typeof parsed.results?.partial === "number" ? parsed.results.partial : 0,
+        forgotten:
+          typeof parsed.results?.forgotten === "number"
+            ? parsed.results.forgotten
+            : 0,
+      },
+    };
   } catch {
-    window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(storageKey);
     return undefined;
   }
 }
 
 function isMastered(favorite: FavoriteWord) {
   return (favorite.testStats?.remembered ?? 0) >= 3;
+}
+
+function shuffleWords(words: string[]) {
+  const shuffled = [...words];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [
+      shuffled[randomIndex],
+      shuffled[index],
+    ];
+  }
+  return shuffled;
 }
 
 type CachedLookup = {
@@ -1119,12 +1151,16 @@ export default function Home() {
   const [knowledgeDraft, setKnowledgeDraft] = useState("");
   const [storageMessage, setStorageMessage] = useState("");
   const [testModeOpen, setTestModeOpen] = useState(false);
+  const [testMode, setTestMode] = useState<TestMode>("ordinary");
   const [isPreparingTest, setIsPreparingTest] = useState(false);
   const [testQueue, setTestQueue] = useState<string[]>([]);
   const [testSkippedCount, setTestSkippedCount] = useState(0);
   const [testIndex, setTestIndex] = useState(0);
   const [testFlipped, setTestFlipped] = useState(false);
   const [testFinished, setTestFinished] = useState(false);
+  const [testResults, setTestResults] = useState<TestStats>({
+    ...EMPTY_TEST_STATS,
+  });
   const [editingTestSenseKey, setEditingTestSenseKey] = useState<string | null>(null);
   const [addingTestSenseKey, setAddingTestSenseKey] = useState<string | null>(null);
   const [testSenseDraft, setTestSenseDraft] = useState("");
@@ -1260,6 +1296,7 @@ export default function Home() {
     }));
   }, [testFavorite]);
   const remainingTestCount = favorites.filter((favorite) => !isMastered(favorite)).length;
+  const masteredTestCount = favorites.filter(isMastered).length;
   const storageBytes = useMemo(
     () => new TextEncoder().encode(JSON.stringify(favorites)).length,
     [favorites],
@@ -1413,8 +1450,9 @@ export default function Home() {
 
   useEffect(() => {
     if (testQueue.length === 0) return;
+    const storageKey = TEST_SESSION_STORAGE_KEYS[testMode];
     if (testFinished) {
-      window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+      window.localStorage.removeItem(storageKey);
       return;
     }
     const session: TestSession = {
@@ -1422,13 +1460,42 @@ export default function Home() {
       index: testIndex,
       flipped: testFlipped,
       skippedCount: testSkippedCount,
+      results: testResults,
     };
     try {
-      window.localStorage.setItem(TEST_SESSION_STORAGE_KEY, JSON.stringify(session));
+      window.localStorage.setItem(storageKey, JSON.stringify(session));
     } catch {
       // Test progress is best-effort when browser storage is unavailable.
     }
-  }, [testFinished, testFlipped, testIndex, testQueue, testSkippedCount]);
+  }, [
+    testFinished,
+    testFlipped,
+    testIndex,
+    testMode,
+    testQueue,
+    testResults,
+    testSkippedCount,
+  ]);
+
+  useEffect(() => {
+    if (!testModeOpen || testFinished || !testFavorite) return;
+    const handleTestShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, button, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      if (event.code === "Space") {
+        event.preventDefault();
+        setTestFlipped((flipped) => !flipped);
+      }
+    };
+    window.addEventListener("keydown", handleTestShortcut);
+    return () => window.removeEventListener("keydown", handleTestShortcut);
+  }, [testFavorite, testFinished, testModeOpen]);
 
   useEffect(() => {
     // Keep the editor aligned with the word currently being viewed.
@@ -1807,8 +1874,9 @@ export default function Home() {
     );
   }
 
-  async function startTest() {
+  async function startTest(mode: TestMode = "ordinary") {
     if (isPreparingTest) return;
+    setTestMode(mode);
     setIsPreparingTest(true);
     try {
       const refreshedFavorites = [...favorites];
@@ -1825,27 +1893,27 @@ export default function Home() {
         refreshedFavorites.splice(start, refreshedBatch.length, ...refreshedBatch);
       }
       saveFavorites(refreshedFavorites);
-      const queue = refreshedFavorites
+      const eligibleFavorites = refreshedFavorites
         .filter(
           (favorite) =>
-            !isMastered(favorite) && getSelectedReviewSenses(favorite).length > 0,
+            (mode === "review" ? isMastered(favorite) : !isMastered(favorite)) &&
+            getSelectedReviewSenses(favorite).length > 0,
         )
-        .sort((left, right) => {
-          const pinnedDifference =
-            Number(Boolean(right.pinned)) - Number(Boolean(left.pinned));
-          if (pinnedDifference !== 0) return pinnedDifference;
-          if (favoriteSort === "alphabetical") {
-            return left.word.localeCompare(right.word, "en");
-          }
-          return right.savedAt - left.savedAt;
-        })
         .map((favorite) => favorite.word);
-      const skippedCount = refreshedFavorites.filter(
-        (favorite) =>
-          !isMastered(favorite) && getSelectedReviewSenses(favorite).length === 0,
-      ).length;
-      const savedSession = readTestSession();
-      const eligibleWords = new Set(queue);
+      const queue = shuffleWords(eligibleFavorites).slice(
+        0,
+        mode === "review" ? 10 : undefined,
+      );
+      const skippedCount =
+        mode === "ordinary"
+          ? refreshedFavorites.filter(
+              (favorite) =>
+                !isMastered(favorite) &&
+                getSelectedReviewSenses(favorite).length === 0,
+            ).length
+          : 0;
+      const savedSession = readTestSession(mode);
+      const eligibleWords = new Set(eligibleFavorites);
       const resumedQueue = savedSession?.queue.filter((word) =>
         eligibleWords.has(word),
       );
@@ -1863,12 +1931,15 @@ export default function Home() {
       );
       setTestIndex(canResume ? resumedIndex : 0);
       setTestFlipped(canResume ? savedSession!.flipped : false);
+      setTestResults(
+        canResume ? savedSession!.results : { ...EMPTY_TEST_STATS },
+      );
       setTestFinished(nextQueue.length === 0);
       setEditingTestSenseKey(null);
       setAddingTestSenseKey(null);
       setTestSenseDraft("");
       if (!canResume && nextQueue.length === 0) {
-        window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+        window.localStorage.removeItem(TEST_SESSION_STORAGE_KEYS[mode]);
       }
       setTestModeOpen(true);
       setFavoritesOpen(false);
@@ -1879,19 +1950,32 @@ export default function Home() {
 
   function answerTest(choice: TestChoice) {
     if (!testFavorite) return;
-    saveFavorites(
-      favorites.map((favorite) => {
-        if (favorite.word !== testFavorite.word) return favorite;
-        const currentStats = favorite.testStats ?? EMPTY_TEST_STATS;
-        return {
-          ...favorite,
-          testStats: {
-            ...currentStats,
-            [choice]: currentStats[choice] + 1,
-          },
-        };
-      }),
-    );
+    setTestResults((results) => ({
+      ...results,
+      [choice]: results[choice] + 1,
+    }));
+    if (testMode === "ordinary" || choice !== "remembered") {
+      saveFavorites(
+        favorites.map((favorite) => {
+          if (favorite.word !== testFavorite.word) return favorite;
+          const currentStats = favorite.testStats ?? EMPTY_TEST_STATS;
+          return {
+            ...favorite,
+            testStats:
+              testMode === "review"
+                ? {
+                    ...currentStats,
+                    remembered: 0,
+                    [choice]: currentStats[choice] + 1,
+                  }
+                : {
+                    ...currentStats,
+                    [choice]: currentStats[choice] + 1,
+                  },
+          };
+        }),
+      );
+    }
     advanceTestCard();
   }
 
@@ -1900,7 +1984,7 @@ export default function Home() {
       setTestFinished(true);
       setEditingTestSenseKey(null);
       setAddingTestSenseKey(null);
-      window.localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+      window.localStorage.removeItem(TEST_SESSION_STORAGE_KEYS[testMode]);
     } else {
       setTestIndex((current) => current + 1);
       setTestFlipped(false);
@@ -2202,7 +2286,7 @@ export default function Home() {
           <button
             className="test-button"
             type="button"
-            onClick={startTest}
+            onClick={() => startTest("ordinary")}
             disabled={favorites.length === 0 || isPreparingTest}
           >
             {isPreparingTest ? "同步中" : "测试"}
@@ -2224,7 +2308,8 @@ export default function Home() {
           更要理解它的<span>专业语境。</span>
         </h1>
         <p className="hero-copy">
-          输入英语单词或短语，即时获取中文释义，并在数据科学、计算机科学与应用数学中真正理解它。
+          <span>输入英语单词或短语，即时获取中文释义，</span>
+          <span>并在数据科学、计算机科学与应用数学中真正理解它。</span>
         </p>
 
         <div className="search-shell">
@@ -2668,8 +2753,12 @@ export default function Home() {
           >
             <div className="test-dialog-header">
               <div>
-                <p className="section-label">WORD TEST</p>
-                <h2 id="test-title">单词测试</h2>
+                <p className="section-label">
+                  {testMode === "review" ? "REVIEW TEST" : "WORD TEST"}
+                </p>
+                <h2 id="test-title">
+                  {testMode === "review" ? "复习测试" : "单词测试"}
+                </h2>
               </div>
               <button type="button" onClick={() => setTestModeOpen(false)} aria-label="退出测试">
                 ×
@@ -2679,12 +2768,43 @@ export default function Home() {
             {testFinished || !testFavorite ? (
               <div className="test-finished">
                 <span aria-hidden="true">✓</span>
-                <h3>本轮测试完成</h3>
+                <h3>
+                  {testQueue.length === 0
+                    ? testMode === "review"
+                      ? "暂无可复习单词"
+                      : "暂无待测试单词"
+                    : testMode === "review"
+                      ? "本轮复习完成"
+                      : "本轮测试完成"}
+                </h3>
                 <p>
-                  {testSkippedCount > 0
+                  {testQueue.length === 0 && testMode === "review"
+                    ? "普通测试中选择“我记住了”累计达到 3 次后，单词会进入复习测试。"
+                    : testMode === "review"
+                      ? "保持记住的单词仍为已掌握；标记为不熟悉或不记得的单词已重新放回普通测试。"
+                      : testSkippedCount > 0
                     ? `有 ${testSkippedCount} 个收藏词暂无可靠中文释义，本轮已自动跳过；其余单词已完成。`
                     : "选择“我记住了”累计达到 3 次的单词已经标绿，并从今后的测试集中移除。"}
                 </p>
+                {testQueue.length > 0 && (
+                  <div className="test-session-results" aria-label="本次测试结果">
+                    <article className="remembered">
+                      <span>记住</span>
+                      <strong>{testResults.remembered}</strong>
+                      <small>个</small>
+                    </article>
+                    <article className="partial">
+                      <span>部分词义记住</span>
+                      <strong>{testResults.partial}</strong>
+                      <small>个</small>
+                    </article>
+                    <article className="forgotten">
+                      <span>完全没记住</span>
+                      <strong>{testResults.forgotten}</strong>
+                      <small>个</small>
+                    </article>
+                  </div>
+                )}
                 <button type="button" onClick={() => setTestModeOpen(false)}>
                   返回单词本
                 </button>
@@ -2714,7 +2834,7 @@ export default function Home() {
                   }}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (event.key === "Enter") {
                       event.preventDefault();
                       setTestFlipped((flipped) => !flipped);
                     }
@@ -2724,7 +2844,7 @@ export default function Home() {
                   <span className="study-card-inner">
                     <span className="study-card-face study-card-front">
                       <strong>{testFavorite.word}</strong>
-                      <small>点击翻转查看答案</small>
+                      <small>点击或按空格键翻转查看答案</small>
                     </span>
                     <span className="study-card-face study-card-back">
                       <small>中文释义</small>
@@ -2856,6 +2976,7 @@ export default function Home() {
                   aria-hidden={!testFlipped}
                 >
                   <h3>你记住这个单词的意思了吗？</h3>
+                  <small className="test-shortcut-hint">快捷键：空格键翻面</small>
                   <div className="test-choice-grid">
                     <button
                       type="button"
@@ -2926,15 +3047,6 @@ export default function Home() {
                   placeholder="输入英文单词或中文释义"
                   onChange={(event) => setFavoriteQuery(event.target.value)}
                 />
-                {favoriteQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setFavoriteQuery("")}
-                    aria-label="清空收藏夹查找"
-                  >
-                    ×
-                  </button>
-                )}
               </span>
             </div>
 
@@ -2968,14 +3080,34 @@ export default function Home() {
             <section className="notebook-tools" aria-label="单词本学习工具">
               <button
                 type="button"
-                onClick={startTest}
+                onClick={() => startTest("ordinary")}
                 disabled={favorites.length === 0 || isPreparingTest}
               >
-                <strong>{isPreparingTest ? "正在同步释义" : "开始测试"}</strong>
+                <strong>
+                  {isPreparingTest && testMode === "ordinary"
+                    ? "正在同步释义"
+                    : "开始测试"}
+                </strong>
                 <span>
-                  {isPreparingTest
+                  {isPreparingTest && testMode === "ordinary"
                     ? "完成后自动进入测试"
                     : `${remainingTestCount} 个待掌握单词`}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => startTest("review")}
+                disabled={masteredTestCount === 0 || isPreparingTest}
+              >
+                <strong>
+                  {isPreparingTest && testMode === "review"
+                    ? "正在准备复习"
+                    : "复习测试"}
+                </strong>
+                <span>
+                  {isPreparingTest && testMode === "review"
+                    ? "完成后自动进入复习"
+                    : `从 ${masteredTestCount} 个已掌握单词中抽取最多 10 个`}
                 </span>
               </button>
               <button
@@ -2996,15 +3128,46 @@ export default function Home() {
                 </div>
                 {sortedFavorites.map((favorite) => {
                   const stats = favorite.testStats ?? EMPTY_TEST_STATS;
+                  const totalAttempts =
+                    stats.remembered + stats.partial + stats.forgotten;
                   return (
                     <article key={favorite.word}>
                       <header>
                         <strong>{favorite.word}</strong>
                         {isMastered(favorite) && <span>已掌握</span>}
                       </header>
-                      <p>我记住了！😄 <strong>{stats.remembered}</strong> 次</p>
-                      <p>有几个意思不熟悉😵‍💫 <strong>{stats.partial}</strong> 次</p>
-                      <p>完全不记得😭 <strong>{stats.forgotten}</strong> 次</p>
+                      <div className="test-stat-chart">
+                        {(
+                          [
+                            ["remembered", "我记住了！😄"],
+                            ["partial", "有几个意思不熟悉😵‍💫"],
+                            ["forgotten", "完全不记得😭"],
+                          ] as const
+                        ).map(([choice, label]) => (
+                          <div className={`test-stat-row ${choice}`} key={choice}>
+                            <span>{label}</span>
+                            <strong>{stats[choice]} 次</strong>
+                            <span
+                              className="test-stat-track"
+                              role="meter"
+                              aria-label={`${favorite.word}：${label}`}
+                              aria-valuemin={0}
+                              aria-valuemax={Math.max(totalAttempts, 1)}
+                              aria-valuenow={stats[choice]}
+                            >
+                              <span
+                                style={{
+                                  width: `${
+                                    totalAttempts > 0
+                                      ? (stats[choice] / totalAttempts) * 100
+                                      : 0
+                                  }%`,
+                                }}
+                              />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </article>
                   );
                 })}
