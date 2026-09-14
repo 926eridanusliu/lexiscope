@@ -99,6 +99,7 @@ type TestSession = {
   index: number;
   flipped: boolean;
   skippedCount: number;
+  results: TestStats;
 };
 
 const glossary: Record<string, WordEntry> = {
@@ -915,7 +916,21 @@ function readTestSession(mode: TestMode) {
     ) {
       throw new Error("Invalid test session");
     }
-    return parsed as TestSession;
+    return {
+      ...(parsed as TestSession),
+      results: {
+        remembered:
+          typeof parsed.results?.remembered === "number"
+            ? parsed.results.remembered
+            : 0,
+        partial:
+          typeof parsed.results?.partial === "number" ? parsed.results.partial : 0,
+        forgotten:
+          typeof parsed.results?.forgotten === "number"
+            ? parsed.results.forgotten
+            : 0,
+      },
+    };
   } catch {
     window.localStorage.removeItem(storageKey);
     return undefined;
@@ -1143,6 +1158,9 @@ export default function Home() {
   const [testIndex, setTestIndex] = useState(0);
   const [testFlipped, setTestFlipped] = useState(false);
   const [testFinished, setTestFinished] = useState(false);
+  const [testResults, setTestResults] = useState<TestStats>({
+    ...EMPTY_TEST_STATS,
+  });
   const [editingTestSenseKey, setEditingTestSenseKey] = useState<string | null>(null);
   const [addingTestSenseKey, setAddingTestSenseKey] = useState<string | null>(null);
   const [testSenseDraft, setTestSenseDraft] = useState("");
@@ -1442,13 +1460,42 @@ export default function Home() {
       index: testIndex,
       flipped: testFlipped,
       skippedCount: testSkippedCount,
+      results: testResults,
     };
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(session));
     } catch {
       // Test progress is best-effort when browser storage is unavailable.
     }
-  }, [testFinished, testFlipped, testIndex, testMode, testQueue, testSkippedCount]);
+  }, [
+    testFinished,
+    testFlipped,
+    testIndex,
+    testMode,
+    testQueue,
+    testResults,
+    testSkippedCount,
+  ]);
+
+  useEffect(() => {
+    if (!testModeOpen || testFinished || !testFavorite) return;
+    const handleTestShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, button, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      if (event.code === "Space") {
+        event.preventDefault();
+        setTestFlipped((flipped) => !flipped);
+      }
+    };
+    window.addEventListener("keydown", handleTestShortcut);
+    return () => window.removeEventListener("keydown", handleTestShortcut);
+  }, [testFavorite, testFinished, testModeOpen]);
 
   useEffect(() => {
     // Keep the editor aligned with the word currently being viewed.
@@ -1884,6 +1931,9 @@ export default function Home() {
       );
       setTestIndex(canResume ? resumedIndex : 0);
       setTestFlipped(canResume ? savedSession!.flipped : false);
+      setTestResults(
+        canResume ? savedSession!.results : { ...EMPTY_TEST_STATS },
+      );
       setTestFinished(nextQueue.length === 0);
       setEditingTestSenseKey(null);
       setAddingTestSenseKey(null);
@@ -1900,6 +1950,10 @@ export default function Home() {
 
   function answerTest(choice: TestChoice) {
     if (!testFavorite) return;
+    setTestResults((results) => ({
+      ...results,
+      [choice]: results[choice] + 1,
+    }));
     if (testMode === "ordinary" || choice !== "remembered") {
       saveFavorites(
         favorites.map((favorite) => {
@@ -2732,6 +2786,25 @@ export default function Home() {
                     ? `有 ${testSkippedCount} 个收藏词暂无可靠中文释义，本轮已自动跳过；其余单词已完成。`
                     : "选择“我记住了”累计达到 3 次的单词已经标绿，并从今后的测试集中移除。"}
                 </p>
+                {testQueue.length > 0 && (
+                  <div className="test-session-results" aria-label="本次测试结果">
+                    <article className="remembered">
+                      <span>记住</span>
+                      <strong>{testResults.remembered}</strong>
+                      <small>个</small>
+                    </article>
+                    <article className="partial">
+                      <span>部分词义记住</span>
+                      <strong>{testResults.partial}</strong>
+                      <small>个</small>
+                    </article>
+                    <article className="forgotten">
+                      <span>完全没记住</span>
+                      <strong>{testResults.forgotten}</strong>
+                      <small>个</small>
+                    </article>
+                  </div>
+                )}
                 <button type="button" onClick={() => setTestModeOpen(false)}>
                   返回单词本
                 </button>
@@ -2761,7 +2834,7 @@ export default function Home() {
                   }}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (event.key === "Enter") {
                       event.preventDefault();
                       setTestFlipped((flipped) => !flipped);
                     }
@@ -2771,7 +2844,7 @@ export default function Home() {
                   <span className="study-card-inner">
                     <span className="study-card-face study-card-front">
                       <strong>{testFavorite.word}</strong>
-                      <small>点击翻转查看答案</small>
+                      <small>点击或按空格键翻转查看答案</small>
                     </span>
                     <span className="study-card-face study-card-back">
                       <small>中文释义</small>
@@ -2903,6 +2976,7 @@ export default function Home() {
                   aria-hidden={!testFlipped}
                 >
                   <h3>你记住这个单词的意思了吗？</h3>
+                  <small className="test-shortcut-hint">快捷键：空格键翻面</small>
                   <div className="test-choice-grid">
                     <button
                       type="button"
@@ -2973,15 +3047,6 @@ export default function Home() {
                   placeholder="输入英文单词或中文释义"
                   onChange={(event) => setFavoriteQuery(event.target.value)}
                 />
-                {favoriteQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setFavoriteQuery("")}
-                    aria-label="清空收藏夹查找"
-                  >
-                    ×
-                  </button>
-                )}
               </span>
             </div>
 
@@ -3063,15 +3128,46 @@ export default function Home() {
                 </div>
                 {sortedFavorites.map((favorite) => {
                   const stats = favorite.testStats ?? EMPTY_TEST_STATS;
+                  const totalAttempts =
+                    stats.remembered + stats.partial + stats.forgotten;
                   return (
                     <article key={favorite.word}>
                       <header>
                         <strong>{favorite.word}</strong>
                         {isMastered(favorite) && <span>已掌握</span>}
                       </header>
-                      <p>我记住了！😄 <strong>{stats.remembered}</strong> 次</p>
-                      <p>有几个意思不熟悉😵‍💫 <strong>{stats.partial}</strong> 次</p>
-                      <p>完全不记得😭 <strong>{stats.forgotten}</strong> 次</p>
+                      <div className="test-stat-chart">
+                        {(
+                          [
+                            ["remembered", "我记住了！😄"],
+                            ["partial", "有几个意思不熟悉😵‍💫"],
+                            ["forgotten", "完全不记得😭"],
+                          ] as const
+                        ).map(([choice, label]) => (
+                          <div className={`test-stat-row ${choice}`} key={choice}>
+                            <span>{label}</span>
+                            <strong>{stats[choice]} 次</strong>
+                            <span
+                              className="test-stat-track"
+                              role="meter"
+                              aria-label={`${favorite.word}：${label}`}
+                              aria-valuemin={0}
+                              aria-valuemax={Math.max(totalAttempts, 1)}
+                              aria-valuenow={stats[choice]}
+                            >
+                              <span
+                                style={{
+                                  width: `${
+                                    totalAttempts > 0
+                                      ? (stats[choice] / totalAttempts) * 100
+                                      : 0
+                                  }%`,
+                                }}
+                              />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </article>
                   );
                 })}

@@ -70,6 +70,12 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(page, /ordinary: "lexiscope-test-session-v1"/);
   assert.match(page, /review: "lexiscope-review-test-session-v1"/);
   assert.match(page, /function readTestSession\(mode: TestMode\)/);
+  assert.match(page, /results: TestStats/);
+  assert.match(page, /setTestResults\(\(results\) =>/);
+  assert.match(page, /aria-label="本次测试结果"/);
+  assert.match(page, /部分词义记住/);
+  assert.match(page, /event\.code === "Space"/);
+  assert.match(page, /快捷键：空格键翻面/);
   assert.match(page, /function shuffleWords\(words: string\[\]\)/);
   assert.match(page, /shuffleWords\(eligibleFavorites\)\.slice/);
   assert.match(page, /mode === "review" \? 10 : undefined/);
@@ -86,6 +92,12 @@ test("keeps review, knowledge and test behavior in the source contract", async (
   assert.match(page, /双击可修改；也可添加或删除整行，仅影响个人收藏/);
   assert.match(page, /testSenseGroups\.map/);
   assert.match(page, /查找收藏词/);
+  assert.doesNotMatch(page, /aria-label="清空收藏夹查找"/);
+  assert.match(page, /className="test-stat-chart"/);
+  assert.match(page, /role="meter"/);
+  assert.match(css, /\.test-stat-row\.remembered[\s\S]*?#4d9a70/);
+  assert.match(css, /\.test-stat-row\.partial[\s\S]*?#d1a93d/);
+  assert.match(css, /\.test-stat-row\.forgotten[\s\S]*?#c66a58/);
   assert.match(page, /className="favorite-visible-delete"/);
   assert.match(page, /function skipTestWord\(\)/);
   assert.match(page, />\s*跳过\s*<\/button>/);
